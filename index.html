@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="gt">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6rlKo5+WhfecF8rZKKCyNb3xrNtdbsLHg8jTVdt3b/k='; style-src 'sha256-PURJj30cbfousRnhk7jnZp6aorJ6899FEmXvc+0KgIk='; connect-src https://api.github.com; img-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wfnEYmSq/jnrS+uvECOTVGhEGsM86zv4LAbV5MMMtMU='; style-src 'sha256-Dq49JNmTjIXty06C5Za6uKLH2U3A3Pw+Kopyy4xHF4s='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: publish it as is (a public GitHub Pages repository of its own will do). It holds no
      repository name, token or key; the pairing link brings them. A GitHub Enterprise API base (the pairing's "a")
@@ -67,10 +69,25 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #sessbar button[aria-selected="true"] { border-color: var(--accent); font-weight: 700; }
 #sessbar .dot { color: var(--warn); }
-#alerts { font-size: 0.85em; border-bottom: 1px solid var(--line); }
-#alerts .alert { display: flex; gap: 8px; align-items: center; padding: 4px 12px; }
+/* notifications (owner ruling 2026-11-21): they bubble up in the upper right corner, over whatever is on screen, and stay
+   until dismissed */
+#alerts { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top, 0px) + 56px); right: 8px;
+  width: min(22rem, calc(100vw - 16px)); max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+  font-size: 0.85em; }
+#alerts[hidden] { display: none; }
+#alerts .alert { display: flex; gap: 8px; align-items: center; padding: 6px 8px 6px 10px; background: var(--card);
+  border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); overflow-wrap: anywhere; }
 #alerts .alert .t { flex: 1 1 auto; min-width: 0; }
-#alerts .alert.warn { color: var(--warn); }
+#alerts .alert.warn { color: var(--warn); border-left-color: var(--warn); }
+#alerts .alert.crit { color: var(--bad); border-left-color: var(--bad); font-weight: 600; }
+/* the hint bar's one line (the Mac's pick, fixed words): never wider than the screen, its x hides it */
+#hint { display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 0.82em; color: var(--muted);
+  border-bottom: 1px solid var(--line); }
+#hint[hidden] { display: none; }
+#hint.warn { color: var(--warn); }
+#hint .t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hint button { min-height: 32px; min-width: 32px; padding: 0 8px; border: 0; background: none; }
 #alerts .alert button { min-height: 32px; min-width: 32px; padding: 2px 10px; }
 #conn.bad { color: var(--bad); }
 #conn.warn { color: var(--warn); }
@@ -106,6 +123,13 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
   color: var(--muted); padding: 0 4px 0 10px; border-bottom: 1px solid var(--line); }
 .codebox pre { margin: 0; padding: 8px 10px; overflow-x: auto; }
 .codebox pre code { background: none; padding: 0; white-space: pre; }
+/* long answers: sections behind toggles (the console's own rules); nothing here scrolls the page sideways */
+.sec { margin: 0.4em 0; padding-left: 8px; border-left: 2px solid var(--line); }
+.sec-h { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 6px; border: 0; background: none;
+  color: var(--accent); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.sec-h .t { flex: 1 1 auto; min-width: 0; }
+.sec-h .n { flex: 0 0 auto; color: var(--muted); font-weight: 400; font-size: 0.85em; white-space: nowrap; }
+.sec-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.85em; color: var(--muted); }
 .streaming::after { content: "\258D"; animation: blink 1s steps(2) infinite; color: var(--muted); }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .streaming::after, #ptr { animation: none; transition: none; } }
@@ -117,6 +141,7 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 .card h3 { margin: 0 0 4px; font-size: 1em; }
 .card .what { font-family: ui-monospace, Menlo, monospace; font-size: 0.82em; white-space: pre-wrap; max-height: 12em;
   overflow: auto; background: var(--code); border-radius: 8px; padding: 6px 8px; }
+.card .what.whole { max-height: none; overflow: visible; }
 .card .why, .card .left { font-size: 0.82em; color: var(--muted); }
 .card .what, .card .why, .card h3 { overflow-wrap: anywhere; }
 .btns { display: flex; gap: 8px; margin-top: 8px; }
@@ -167,6 +192,9 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 .page label { display: block; margin: 12px 0 4px; font-size: 0.9em; }
 .code6 { font-family: ui-monospace, Menlo, monospace; font-size: 2rem; letter-spacing: 0.2em; text-align: center; margin: 12px 0; }
 .muted { color: var(--muted); font-size: 0.9em; }
+#terminal { padding: 4px 12px; font-size: 13px; color: var(--muted); max-height: 22vh; overflow-y: auto; }
+#terminal .term.warn { color: var(--fg); font-weight: 600; }
+#qa{margin:6px 0}#qa select,#qa textarea{width:100%;margin:4px 0}.qa-answer{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -178,7 +206,9 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
   </header>
   <div id="conn" role="status"></div>
   <div id="alerts" role="status" hidden></div>
+  <div id="hint" role="status" hidden></div>
   <div id="sessbar" role="tablist" aria-label="Live sessions" hidden></div>
+  <div id="terminal" aria-label="Terminal sessions on your Mac" hidden></div>
   <div id="viewing" hidden></div>
   <main id="scroll">
     <div id="ptr" aria-hidden="true"></div>
@@ -190,6 +220,15 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
   </main>
   <button id="jump" type="button" hidden aria-label="Jump to the newest message">&#8595;</button>
   <div id="activity" role="status"></div>
+  <details id="qa" hidden>
+    <summary>Quick ask</summary>
+    <p class="muted">One question to a local or Claude model, outside every session.</p>
+    <select id="qa-engine" aria-label="Quick ask engine"></select>
+    <textarea id="qa-text" rows="2" maxlength="4000" aria-label="Quick ask question"></textarea>
+    <button id="qa-go" type="button">Ask</button>
+    <div id="qa-said" class="muted" role="status"></div>
+    <div id="qa-answer" class="qa-answer"></div>
+  </details>
   <div id="sugg" class="sugg" aria-label="Suggested prompts"></div>
   <div id="composer">
     <textarea id="input" rows="1" maxlength="8000" aria-label="Message Claude" placeholder="Message Claude"></textarea>
@@ -221,6 +260,10 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
   <p>Not paired. At the home Mac run <code>gt_phone_relay.py pair</code> (or Pair a phone in the gt console) and
   scan the code it shows with this phone's camera.</p>
   <p class="muted" id="unpaired-why"></p>
+  <p class="muted">Using the installed app? It keeps its own storage, so pair inside it: copy the link from the code
+  (hold the camera's banner) and paste it here.</p>
+  <input id="paste-link" type="password" autocomplete="off" spellcheck="false" placeholder="Pairing link">
+  <p><button id="paste-go" type="button">Pair with this link</button></p>
 </section>
 <div id="announce" class="sr" aria-live="assertive"></div>
 <script>
@@ -259,21 +302,53 @@ async function signBody(priv, body) {
   return JSON.stringify({ body: body, sig: b64u(sig) });
 }
 const REQUEST_LIFE_S = 240;          // a request's exp - ts: the Mac never acts on it after that
-async function makeRequest(K, priv, pair, type, fields, nowMs) {
-  const id = hex(crypto.getRandomValues(new Uint8Array(16)));
+function newRequestId() { return hex(crypto.getRandomValues(new Uint8Array(16))); }
+async function makeRequest(K, priv, pair, type, fields, nowMs, rid) {
+  const id = rid || newRequestId();        // rid: chosen before a passkey check that binds it
   const ts = Math.floor(nowMs / 1000);
   const body = JSON.stringify(Object.assign({ v: 1, type: type, id: id, pair: pair, ts: ts, exp: ts + REQUEST_LIFE_S }, fields));
   const path = "phone/in/" + pair + "/" + id + ".json";     // each client its own folder (the AAD binds it)
   return { id: id, path: path, bytes: await seal(K, "p2m", pair, path, enc.encode(await signBody(priv, body))) };
 }
-async function makePairRequest(K, keyPair, pair, name, nowMs) {
+async function makePairRequest(K, keyPair, pair, name, nowMs, passkey) {
   const pub = new Uint8Array(await crypto.subtle.exportKey("raw", keyPair.publicKey));
   const ts = Math.floor(nowMs / 1000);
   const body = JSON.stringify({ v: 1, type: "pair", id: hex(crypto.getRandomValues(new Uint8Array(16))), pair: pair,
-                                pub: b64u(pub), name: name, ts: ts, exp: ts + 240 });
+                                pub: b64u(pub), name: name, ts: ts, exp: ts + 240, passkey: passkey });
   const path = "phone/in/pair-" + pair + ".json";
   return { path: path, pub: pub, bytes: await seal(K, "p2m", pair, path, enc.encode(await signBody(keyPair.privateKey, body))) };
 }
+// The passkey: made at pairing, asked for on every approval, on a journal-cut accept and on a Restore, always with the
+// user check: whatever unlock this phone has (face, fingerprint, screen lock), through standard WebAuthn only.
+// Each challenge names exactly what it is for; the Mac builds the same bytes and checks the answer.
+async function passkeyChallenge(parts) { return new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(JSON.stringify(parts)))); }
+async function passkeyCreate(pair, pubText, name) {
+  if (!window.PublicKeyCredential) throw new Error("this browser has no passkeys, so it cannot be paired");
+  const c = await navigator.credentials.create({ publicKey: {
+    challenge: await passkeyChallenge(["gt-phone-enrol-v1", pair, pubText]),
+    rp: { id: location.hostname, name: "Golden Thread" },
+    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "gt " + name, displayName: "Golden Thread (" + name + ")" },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }], attestation: "none",
+    authenticatorSelection: { userVerification: "required", residentKey: "preferred" } } });
+  return { cred_id: b64u(new Uint8Array(c.rawId)), client_data_json: b64u(new Uint8Array(c.response.clientDataJSON)),
+           attestation_object: b64u(new Uint8Array(c.response.attestationObject)) };
+}
+async function passkeyAssert(credId, parts) {
+  if (!window.PublicKeyCredential || !navigator.credentials) throw new Error("this browser has no passkeys");
+  const a = await navigator.credentials.get({ publicKey: {
+    challenge: await passkeyChallenge(parts),
+    rpId: location.hostname, userVerification: "required",
+    allowCredentials: [{ type: "public-key", id: unb64u(credId) }] } });
+  return { authenticatorData: b64u(new Uint8Array(a.response.authenticatorData)),
+           clientDataJSON: b64u(new Uint8Array(a.response.clientDataJSON)), signature: b64u(new Uint8Array(a.response.signature)) };
+}
+async function passkeyApprove(credId, pair, b) {
+  return passkeyAssert(credId, ["gt-phone-approve-v1", pair, b.session, b.request_id, b.action_hash]);
+}
+// The two gt actions taken while held: each its own tag, this request's id (used once), and what was shown.
+const PASSKEY_PARTS = {
+  accept_audit_cut: (pair, id, f) => ["gt-phone-accept-cut-v1", pair, id, f.count, f.head],
+  integrity_restore: (pair, id, f) => ["gt-phone-restore-v1", pair, id, f.trip_id, f.digest] };
 async function confirmCode(rawK, pair, pub) {
   const hk = await crypto.subtle.importKey("raw", rawK, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const msg = new Uint8Array([...enc.encode("gt-phone/1 confirm|" + pair + "|"), ...pub]);
@@ -286,18 +361,28 @@ async function confirmCode(rawK, pair, pub) {
 /* gtcon-copy:begin -- the gt console's own view levels, event words, activity line, mode and model chips
    (golden-thread/<version>/templates/ui/claude.html, GTCON), copied verbatim; tests/test_gt_phone_page.py checks */
 var GTCON = (function () {
-  var LEVELS = ["minimal", "simple", "answers", "steps", "everything"];
-  function plainLevel(level) { return level === "simple" || level === "minimal"; }
-  var LEVEL_SHOWS = { minimal: { thinking: false, steps: false, system: false, narration: false, decisions: false, stamps: false },
-                      simple: { thinking: false, steps: false, system: false, narration: false, decisions: false, stamps: false },
-                      answers: { thinking: false, steps: false, system: false, narration: true, decisions: true, stamps: true },
-                      steps: { thinking: false, steps: true, system: false, narration: true, decisions: true, stamps: true },
-                      everything: { thinking: true, steps: true, system: true, narration: true, decisions: true, stamps: true } };
-  var CAT_TOGGLE = { thinking: "thinking", step: "steps", system: "system" };
+  var STATUS = { running: ["running", "\u25b6", "calm"], waiting: ["waiting for you", "\u23f8", "warn"], done: ["done", "\u2713", "ok"], error: ["error", "\u2717", "alert"] };
+  var STATE_KEY = { idle: "done", ended: "done", running: "running", busy: "running", shell: "running", starting: "running",
+                    waiting_approval: "waiting", waiting_on_terminal_prompt: "waiting", blocked: "waiting", error: "error" };
+  function statusOf(s) { var k = STATE_KEY[s]; return k ? { key: k, word: STATUS[k][0], icon: STATUS[k][1], tone: STATUS[k][2] } : null; }
+  function stateLabel(s) { var x = statusOf(s); return x ? x.icon + " " + x.word : (s ? String(s).slice(0, 30) : "state unknown"); }
+  var LEVELS = ["minimal", "typical", "full", "everything"];
+  var SHOW_KEYS = ["full", "narration", "stamps", "calls", "progress", "results", "decisions", "thinking", "system"];
+  var TYPICAL_ON = { full: true, narration: true, stamps: true, calls: true, progress: true };
+  function plainLevel(level) { return level === "minimal"; }
+  var LEVEL_SHOWS = (function () {                // one expression: the phone page copies it whole
+    var out = {};
+    LEVELS.forEach(function (lv) {
+      out[lv] = {};
+      SHOW_KEYS.forEach(function (k) { out[lv][k] = lv === "everything" || (lv === "full" && k !== "system") || (lv === "typical" && !!TYPICAL_ON[k]); });
+    });
+    return out;
+  })();
+  var CAT_TOGGLE = { thinking: "thinking", system: "system" };
   function viewFor(level, show) {
-    if (!LEVEL_SHOWS[level]) { level = "steps"; }
+    if (!LEVEL_SHOWS.hasOwnProperty(level)) { level = "typical"; }
     var s = {}, base = LEVEL_SHOWS[level];
-    Object.keys(base).forEach(function (k) { s[k] = show && typeof show[k] === "boolean" && !plainLevel(level) ? show[k] : base[k]; });
+    SHOW_KEYS.forEach(function (k) { s[k] = show && typeof show[k] === "boolean" ? show[k] : base[k]; });
     return { level: level, show: s };
   }
   function narration(list) {
@@ -316,42 +401,43 @@ var GTCON = (function () {
     return m ? t.slice(m[0].length).replace(/^(?:[ \t]*\r?\n)+/, "") : t;
   }
   function plainMarks(list, open) {
-    var dec = {}, last = {}, turnLast = null, turns = [];
+    var dec = {}, last = {}, turnLast = null, turns = [], cut = null;
     (list || []).forEach(function (e) {
       if (!e) { return; }
       var d = e.data || {};
       if (e.kind === "approval_decision" && typeof d.request_id === "string") { dec[d.request_id] = d.decision === "allow" ? "allow" : "deny"; }
-      if (e.kind === "user" && e.cat !== "system") { turns.push(turnLast); turnLast = null; return; }
+      if (e.kind === "user" && e.cat !== "system") { turns.push(turnLast); turnLast = null; cut = null; return; }
+      // an answer cut off by an interrupt has no final text: what had arrived of it stays in sight
+      if (e.kind === "assistant_text" && d.partial && String(d.text || "").trim()) { cut = e.seq; }
+      if (e.kind === "system" && d.subtype === "interrupted" && cut !== null) { last[cut] = true; }
       if (e.kind === "assistant_text" && !d.partial && String(d.text || "").trim()) { turnLast = e.seq; }
       if (e.kind === "tool_use") { turnLast = null; }            // a text before a tool call is narration
     });
     turns.forEach(function (q) { if (q !== null) { last[q] = true; } });
-    if (turnLast !== null && !open) { last[turnLast] = true; }
+    if (turnLast !== null) { last[turnLast] = true; }
     return { dec: dec, last: last };
   }
   function visible(e, view, narr, marks) {
     if (!e || e.kind === "error") { return true; }
-    var d = e.data || {}, show = (view && view.show) || {}, lv = view && view.level, dec = (marks && marks.dec) || {};
-    if (e.kind === "approval_request") {
-      // Simple hides the row of an allowed request; Minimal shows only a denied (or expired) one: the card is the ask
-      if (lv === "simple") { return dec[d.request_id] !== "allow"; }
-      if (lv === "minimal") { return dec[d.request_id] === "deny"; }
-      return true;
-    }
+    var d = e.data || {}, show = (view && view.show) || {}, dec = (marks && marks.dec) || {};
+    // Allowed lines off: a denied request keeps its row; a waiting one keeps it only where tool calls show (in
+    // Minimal the card itself is the ask)
+    if (e.kind === "approval_request") { return !!show.decisions || dec[d.request_id] === "deny" || (!!show.calls && dec[d.request_id] !== "allow"); }
+    if (e.kind === "approval_decision") { return !!show.decisions || d.decision === "deny"; }
     if (e.kind === "cost" || e.cat === "cost") { return false; }
-    if (e.kind === "assistant_text" && show.stamps === false && !d.partial && !stripStamp(d.text).trim() && String(d.text || "").trim()) { return false; }
-    if (plainLevel(lv)) {
-      var low = !e.min_level || e.min_level === "answers" || e.min_level === "simple" || e.min_level === "minimal";
-      if (e.kind === "user") { return low && e.cat !== "system"; }
-      if (e.kind === "assistant_text" && lv === "minimal") { return low && !d.partial && !!(marks && marks.last && marks.last[e.seq]); }
-      if (e.kind === "assistant_text") { return low && !(narr && narr[e.seq]); }
-      if (e.kind === "approval_decision") { return !d.auto && d.decision !== "allow"; }   // a denial is news; an Allowed is not
-      return e.kind === "mode_change";
+    // a stamp-only line is hidden, except the last answer of a turn: an answer that is only a date and time ("what time is it") is the answer
+    if (e.kind === "assistant_text" && show.stamps === false && !d.partial && !stripStamp(d.text).trim() && String(d.text || "").trim() && !(marks && marks.last && marks.last[e.seq])) { return false; }
+    if (e.kind === "user") { return e.cat !== "system" || !!show.system; }
+    if (e.kind === "assistant_text") {
+      if (e.cat === "system") { return !!show.system; }
+      if (show.narration) { return true; }
+      return marks && marks.last ? !!marks.last[e.seq] : !(narr && narr[e.seq]);
     }
-    if (e.kind === "assistant_text" && show.narration === false && narr && narr[e.seq]) { return false; }
-    if (e.kind === "approval_decision" && show.decisions === false && d.decision !== "deny") { return false; }
-    var t = CAT_TOGGLE[e.cat];
-    return t ? !!show[t] : true;
+    if (e.kind === "tool_use") { return !!show.calls; }
+    // a FAILED action shows wherever tool calls do: the user has to know it failed
+    if (e.kind === "tool_result") { return !!show.results || (!!show.calls && !!d.is_error); }
+    var k = CAT_TOGGLE[e.cat];
+    return k ? !!show[k] : true;
   }
   function mkey(e) {
     var d = (e && e.data) || {};
@@ -448,6 +534,9 @@ var GTCON = (function () {
     if (k === "cost") { return null; }
     if (k === "thinking") { return { who: "Thinking", text: "thinking" + (d.partial ? " \u2026" : "") }; }
     if (k === "assistant_text") { return { who: "Claude", text: (d.text || "") + (d.partial ? " \u2026" : "") }; }
+    if (k === "context_cap" && d.stage === "cut") {
+      return { who: "Console", text: (d.kind === "clear" ? "Session cleared." : "Session compacted.") + (d.handoff ? " Your next message picks up from the handoff." : "") };
+    }
     if (k === "tool_use") { return { who: "Tool call", text: (d.name || "tool") + ": " + (d.input_summary || "") }; }
     if (k === "tool_result") { return { who: "Tool result", text: (d.is_error ? "error: " : "") + (d.summary || "") }; }
     if (k === "approval_request") { return { who: "Approval asked", text: approvalLabel(d) }; }
@@ -645,7 +734,7 @@ var GTCON = (function () {
     var x = /^claude-([a-z]+)-([0-9]{1,2})(?:-([0-9]{1,2}))?(?:-[0-9]{8})?$/.exec(m);
     return x ? x[1] + " " + x[2] + (x[3] ? "." + x[3] : "") : m.slice(0, 40);
   }
-  var CON_STATES = { idle: "idle", running: "working", waiting_approval: "waiting for an approval", starting: "starting" };
+  var CON_STATES = { idle: stateLabel("idle"), running: stateLabel("running"), waiting_approval: stateLabel("waiting_approval"), starting: stateLabel("starting") };
   var SID_RE = /^[A-Za-z0-9_-]{1,64}$/;
   function sessionLabel(sid, owners, selfTab) {
     var own = (owners || []).filter(function (o) { return o.sid === sid && !o.viewing && o.tab !== selfTab; })[0];
@@ -668,7 +757,7 @@ var GTCON = (function () {
       out.push({ sid: r.session_id, short: r.session_id.slice(0, 6), label: sessionLabel(r.session_id, owners, selfTab),
                  prompt: typeof r.first_prompt === "string" ? r.first_prompt.replace(/\s+/g, " ").slice(0, 60) : "",
                  started: whenWord(r.started, nowMs), ended: live ? "" : whenWord(r.ended, nowMs), live: live,
-                 state: r.state.slice(0, 32), stateWord: live ? (CON_STATES[r.state] || r.state.slice(0, 30)) : "ended",
+                 state: r.state.slice(0, 32), stateWord: live ? (CON_STATES[r.state] || r.state.slice(0, 30)) : stateLabel("ended"),
                  model: typeof r.model === "string" && r.model ? modelWord(r.model) : "model not reported",
                  preset: pr ? pr.label : (r.preset || "preset not recorded"), presetId: pr ? pr.id : "" });
     });
@@ -683,7 +772,7 @@ var GTCON = (function () {
       return e.kind === "approval_request" && !done[d.request_id] && !(typeof d.expires_at === "number" && d.expires_at <= nowS);
     });
   }
-  return { LEVELS: LEVELS, plainLevel: plainLevel, LEVEL_SHOWS: LEVEL_SHOWS, CAT_TOGGLE: CAT_TOGGLE, viewFor: viewFor, narration: narration, STAMP_LINE: STAMP_LINE, stripStamp: stripStamp, plainMarks: plainMarks, visible: visible, mkey: mkey, MIN_SUMMARY_MAX: MIN_SUMMARY_MAX, minimalAnswer: minimalAnswer, plainAsk: plainAsk, PLAIN_NAME: PLAIN_NAME, projectFor: projectFor, simpleActivity: simpleActivity, LIMIT_WORDS: LIMIT_WORDS, FIGURES: FIGURES, plain: plain, describe: describe, simpleWords: simpleWords, stripTool: stripTool, approvalLabel: approvalLabel, SUMMARY_KEYS: SUMMARY_KEYS, approvalFull: approvalFull, approvalMore: approvalMore, CARD_GUARD_MS: CARD_GUARD_MS, cardStart: cardStart, cardReady: cardReady, pad2: pad2, clock: clock, mmssOf: mmssOf, tableRows: tableRows, baseName: baseName, firstWord: firstWord, toolVerb: toolVerb, turnEvents: turnEvents, activityOf: activityOf, secsWords: secsWords, STILL_AFTER_S: STILL_AFTER_S, pctTone: pctTone, plural: plural, statChips: statChips, MODE_ORDER: MODE_ORDER, MODE_LABEL: MODE_LABEL, MODE_LINE: MODE_LINE, modeLabel: modeLabel, isTimed: isTimed, modeChip: modeChip, modeRow: modeRow, modelWord: modelWord, CON_STATES: CON_STATES, SID_RE: SID_RE, sessionLabel: sessionLabel, whenWord: whenWord, historyRows: historyRows, openApprovals: openApprovals, TIMED: TIMED };
+  return { STATUS: STATUS, STATE_KEY: STATE_KEY, statusOf: statusOf, stateLabel: stateLabel, LEVELS: LEVELS, SHOW_KEYS: SHOW_KEYS, TYPICAL_ON: TYPICAL_ON, plainLevel: plainLevel, LEVEL_SHOWS: LEVEL_SHOWS, CAT_TOGGLE: CAT_TOGGLE, viewFor: viewFor, narration: narration, STAMP_LINE: STAMP_LINE, stripStamp: stripStamp, plainMarks: plainMarks, visible: visible, mkey: mkey, MIN_SUMMARY_MAX: MIN_SUMMARY_MAX, minimalAnswer: minimalAnswer, plainAsk: plainAsk, PLAIN_NAME: PLAIN_NAME, projectFor: projectFor, simpleActivity: simpleActivity, LIMIT_WORDS: LIMIT_WORDS, FIGURES: FIGURES, plain: plain, describe: describe, simpleWords: simpleWords, stripTool: stripTool, approvalLabel: approvalLabel, SUMMARY_KEYS: SUMMARY_KEYS, approvalFull: approvalFull, approvalMore: approvalMore, CARD_GUARD_MS: CARD_GUARD_MS, cardStart: cardStart, cardReady: cardReady, pad2: pad2, clock: clock, mmssOf: mmssOf, tableRows: tableRows, baseName: baseName, firstWord: firstWord, toolVerb: toolVerb, turnEvents: turnEvents, activityOf: activityOf, secsWords: secsWords, STILL_AFTER_S: STILL_AFTER_S, pctTone: pctTone, plural: plural, statChips: statChips, MODE_ORDER: MODE_ORDER, MODE_LABEL: MODE_LABEL, MODE_LINE: MODE_LINE, modeLabel: modeLabel, isTimed: isTimed, modeChip: modeChip, modeRow: modeRow, modelWord: modelWord, CON_STATES: CON_STATES, SID_RE: SID_RE, sessionLabel: sessionLabel, whenWord: whenWord, historyRows: historyRows, openApprovals: openApprovals, TIMED: TIMED };
 })();
 /* gtcon-copy:end */
 
@@ -693,7 +782,7 @@ var PHONE = (function () {
   // Settings kept in this phone only (localStorage, one versioned record; anything invalid falls back to its default).
   var PREFS_VERSION = 1;
   var PREF_ENUMS = { theme: ["auto", "light", "dark", "contrast"], density: ["comfortable", "compact"],
-                     level: ["mac", "minimal", "simple", "answers", "steps", "everything"], card: ["mac", "allow", "deny"],
+                     level: ["mac", "minimal", "typical", "full", "everything"], card: ["mac", "allow", "deny"],
                      poll: ["auto", "3", "5", "10", "30"], suggTap: ["fill", "send"], motion: ["auto", "reduce"] };
   var PREF_BOOLS = ["plain", "activity", "modelChip", "ctxChip", "stamps", "phoneTag", "ended", "sugg", "enterSends",
                     "autoscroll", "haptics", "sound", "awake", "confirmStop"];
@@ -715,7 +804,7 @@ var PHONE = (function () {
   // The view level in effect: this phone's choice, or the Mac's ui_session_view ("mac").
   function levelOf(prefs, settings) {
     var lv = prefs && prefs.level !== "mac" ? prefs.level : settings && settings.view;
-    return GTCON.LEVELS.indexOf(lv) >= 0 ? lv : "minimal";
+    return lv ? GTCON.viewFor(lv).level : "typical";
   }
   // How long until the next read of the feed (ms). Fast while a turn runs or a card waits, slower when nothing
   // changed for two minutes, slow in the background; never sooner than GitHub's rate limit allows.
@@ -857,7 +946,7 @@ var PHONE = (function () {
         var t = String(d.text || "");
         if (view.show && view.show.stamps === false) { t = GTCON.stripStamp(t); }
         r.who = "Claude"; r.text = t; r.md = true; r.partial = !!d.partial;
-        if (view.level === "minimal" && !d.partial) { r.minimal = GTCON.minimalAnswer(t); }
+        if (view.show && !view.show.full && !d.partial) { r.minimal = GTCON.minimalAnswer(t); }
       } else {
         var w = (plainLv && GTCON.simpleWords(e)) || GTCON.describe(e);
         if (!w) { return; }
@@ -877,22 +966,38 @@ var PHONE = (function () {
     var list = st.events || [], pend = st.pending || [], lastUser = null;
     list.forEach(function (e) { if (e && e.kind === "user") { lastUser = e; } });
     var verb = pend.length ? GTCON.activityOf(list, { approvals: pend }) :
-      GTCON.plainLevel(view.level) ? GTCON.simpleActivity(lastUser && (lastUser.data || {}).text, st.projects || [],
-                                                         view.level === "minimal" ? "Opening" : "Loading") :
+      view.show && !view.show.progress ? GTCON.simpleActivity(lastUser && (lastUser.data || {}).text, st.projects || [],
+                                                         "Opening") :
       GTCON.activityOf(list, {});
     var t = lastUser && Date.parse(lastUser.ts || "");
     return verb + "…" + (t && !isNaN(t) ? " (" + GTCON.secsWords((nowMs - t) / 1000) + ")" : "");
   }
-  // An approval card as the phone shows it: plain words or the console's label, its details, what it may do.
+  // The WHOLE tool input of a tool approval card (the relay's approval_input said `whole`): the main field first, then
+  // every other field as "key: value". null when the relay did not say it is whole: that card is answered at the Mac
+  // (owner: show the action, make it unhideable; a cut command is never shown as if it were all of it).
+  var TOO_LONG = "Too long to approve on the phone: approve on the Mac.";
+  function fieldsText(c) {
+    var inp = c && c.input;
+    if (!c || c.kind !== "tool" || c.whole !== true || !inp || typeof inp !== "object" || Array.isArray(inp)) { return null; }
+    var main = null, lines = [];
+    for (var i = 0; i < GTCON.SUMMARY_KEYS.length && main === null; i++) { if (typeof inp[GTCON.SUMMARY_KEYS[i]] === "string") { main = GTCON.SUMMARY_KEYS[i]; } }
+    if (main !== null) { lines.push(inp[main]); }
+    Object.keys(inp).forEach(function (k) { if (k !== main) { lines.push(k + ": " + (typeof inp[k] === "string" ? inp[k] : JSON.stringify(inp[k]))); } });
+    return lines.join("\n");
+  }
+  // An approval card as the phone shows it: plain words or the console's label, its details, what it may do. A tool
+  // card offers Allow only when the relay allows it AND sent the whole input (`fields`); else it says TOO_LONG.
   function card(c, prefs, settings, level) {
     c = c || {};
     var plainW = prefs.plain || GTCON.plainLevel(level);
     var d = { kind: c.kind, tool: c.tool, summary: c.summary, input: c.input, agent_id: c.agent_id };
+    var fields = fieldsText(c), tooLong = c.kind === "tool" && (fields === null || /^too long/.test(String(c.why || "")));
+    var allow = c.phone_may_approve === true && !tooLong;
     return { title: c.kind === "question" ? "Claude asks you a question" : c.kind === "plan" ? "Claude has a plan for you to approve" :
                plainW ? "Claude wants to: " + GTCON.plainAsk(d) : "Allow " + (c.tool || "this tool") + "?",
-             detail: GTCON.approvalFull(d), label: GTCON.approvalLabel(d), allow: c.phone_may_approve === true,
-             why: c.phone_may_approve === true ? "" : String(c.why || "answered at the Mac"),
-             primary: c.phone_may_approve === true ? GTCON.cardStart(prefs.card === "mac" ? "auto" : prefs.card, settings && settings.card_default) : "deny" };
+             detail: GTCON.approvalFull(d), label: GTCON.approvalLabel(d), allow: allow, fields: fields, tooLong: tooLong,
+             why: allow ? "" : tooLong ? TOO_LONG : String(c.why || "answered at the Mac"),
+             primary: allow ? GTCON.cardStart(prefs.card === "mac" ? "auto" : prefs.card, settings && settings.card_default) : "deny" };
   }
   // The chips under the title: model, mode, context (and the weekly reading when the Mac has one). Never a figure.
   function chips(st, prefs, nowS) {
@@ -920,9 +1025,9 @@ var PHONE = (function () {
     return rs;
   }
   // What each scope lets this phone send (gt_phone_relay.SCOPES): the Mac checks again, this only shows early.
-  var SCOPE_TYPES = { watch: ["hello", "view", "focus"],
+  var SCOPE_TYPES = { watch: ["hello", "view", "focus", "push"],
                       approve: ["approve", "deny", "answer", "stop", "interrupt", "accept_audit_cut", "window_close", "integrity_restore"],
-                      approve_effects: ["access_decide"], grant_watch: ["follow"], dispatch: ["prompt", "setting", "start", "engine", "engine_run"] };
+                      approve_effects: ["access_decide"], grant_watch: ["follow"], dispatch: ["prompt", "setting", "start", "engine", "engine_run", "note", "quickask"] };
   // May a phone paired with `scopes` send `type`? Unknown scopes (an older feed): yes, the Mac decides.
   function scopeAllows(scopes, type) {
     if (!Array.isArray(scopes)) { return true; }
@@ -996,7 +1101,7 @@ var PHONE = (function () {
   // The two Mac settings this phone may change (gt_phone_relay.PHONE_SETTABLE) and their only values; the Mac
   // checks the same list again and refuses anything else. Every other Mac setting is changed at the Mac.
   var MAC_SETTABLE = { ui_card_default: { allow: "Allow once", deny: "Deny" },
-                       ui_session_view: { minimal: "Minimal", simple: "Simple", answers: "Answers", steps: "Steps", everything: "Everything" } };
+                       ui_session_view: { minimal: "Minimal", typical: "Typical", full: "Full user", everything: "Everything" } };
   // -> null when the phone may ask for key = value, else why not (the feed must also list the key).
   function macSettingWhy(key, value, settings) {
     var mayList = (settings && settings.phone_may_change) || [];
@@ -1008,7 +1113,7 @@ var PHONE = (function () {
   function macSettingNow(key, settings) {
     settings = settings || {};
     if (key === "ui_card_default") { return settings.card_default === "deny" ? "deny" : "allow"; }
-    if (key === "ui_session_view") { return GTCON.LEVELS.indexOf(settings.view) >= 0 ? settings.view : "minimal"; }
+    if (key === "ui_session_view") { return GTCON.viewFor(settings.view).level; }
     return null;
   }
   // gt's integrity (the feed's `integrity` block, gt_phone_relay._integrity_state): why everything but Restore, the
@@ -1083,7 +1188,8 @@ var PHONE = (function () {
            chips: chips, sessions: sessions, composerWhy: composerWhy, promptCheck: promptCheck, ackWords: ackWords,
            auditWords: auditWords, MAC_SETTABLE: MAC_SETTABLE, macSettingWhy: macSettingWhy, macSettingNow: macSettingNow,
            heldWhy: heldWhy, integrityCard: integrityCard, restoreWords: restoreWords, SCOPE_TYPES: SCOPE_TYPES,
-           scopeAllows: scopeAllows, viewMerge: viewMerge, startSheet: startSheet, startCheck: startCheck };
+           scopeAllows: scopeAllows, viewMerge: viewMerge, startSheet: startSheet, startCheck: startCheck,
+           fieldsText: fieldsText, TOO_LONG: TOO_LONG };
 })();
 /* gt-phone-pure:end */
 
@@ -1128,8 +1234,19 @@ let journalAnswer = "";              // why the last accept_audit_cut came to no
 // A bound request (the Restore and journal-cut cards) that could not be written, or whose lifetime passed with no
 // answer, frees its card again (review L4): `still()` says whether the card is still waiting on that send; `free(why)`
 // clears it and says why. The Mac never acts on a request after its exp, so after it there is nothing to wait for.
+// Both carry a passkey check made first, over this request's own id and what the card showed (owner 2026-11-26): a
+// cancelled or failed check, or a phone with no passkey, sends nothing.
 async function boundSend(type, fields, btn, still, free) {
-  const id = await act(type, fields, btn, { noRetry: true });   // a bound card frees itself instead (L4)
+  if (!can(type)) { await act(type, fields, btn); if (still()) free("Not sent: this phone was paired without the right to do that."); return; }
+  const extra = { noRetry: true };                             // a bound card frees itself instead (L4)
+  if (PASSKEY_PARTS[type]) {
+    extra.rid = newRequestId();
+    try {
+      if (!cfg.cred) throw new Error("this phone has no passkey: pair it again at the Mac");
+      fields = Object.assign({}, fields, { passkey: await passkeyAssert(cfg.cred, PASSKEY_PARTS[type](cfg.pair, extra.rid, fields)) });
+    } catch (e) { if (still()) free("Not sent: the passkey check did not pass (" + e.message + "). Nothing was done."); return; }
+  }
+  const id = await act(type, fields, btn, extra);
   if (!id) { if (still()) free("Not sent: it could not be written to GitHub. Nothing was done; try again."); return; }
   setTimeout(() => {
     if (!sent[id]) return;                                    // answered meanwhile
@@ -1231,7 +1348,10 @@ async function startPairing(frag) {
       const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
       cfg = { repo: p.r, branch: p.b, pair: p.p, name: name };
       if (p.a) cfg.api = p.a;
-      const req = await makePairRequest(aes, kp, p.p, name, Date.now());
+      const pubText = b64u(new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey)));
+      const passkey = await passkeyCreate(p.p, pubText, name);
+      cfg.cred = passkey.cred_id;
+      const req = await makePairRequest(aes, kp, p.p, name, Date.now(), passkey);
       await putFile(req.path, req.bytes);
       const code = await confirmCode(rawK, p.p, req.pub);
       rawK.fill(0);
@@ -1254,7 +1374,7 @@ function show(which) { ["pairing", "unpaired", "app"].forEach(s => { $(s).hidden
 // A request that could not be written is kept and written again on the next ticks with the SAME id and bytes, until
 // its lifetime ends: the Mac's receipts make a retry safe (it never runs twice).
 async function send(type, fields, extra) {
-  const r = await makeRequest(K, P, cfg.pair, type, fields, Date.now());
+  const r = await makeRequest(K, P, cfg.pair, type, fields, Date.now(), extra && extra.rid);
   try { await putFile(r.path, r.bytes); }
   catch (e) {
     if (type === "hello" || (extra && extra.noRetry)) throw e;
@@ -1275,6 +1395,17 @@ async function flushRetries() {
     catch (e) { keep.push(q); }
   }
   retryQ = keep;
+}
+// "Allow once": the passkey check first, then the signed request. A cancelled or failed check sends nothing.
+async function approveCard(requestId, body) {
+  let passkey = null;
+  if (!can("approve")) { await act("approve", body, null); delete cardLocked[requestId]; renderCards(); return; }   // says why; asks nothing
+  try {
+    if (!cfg.cred) throw new Error("pair this phone again to add a passkey");
+    passkey = await passkeyApprove(cfg.cred, cfg.pair, body);
+  } catch (e) { say("note", "Not approved: " + e.message); }
+  if (passkey && (await act("approve", Object.assign({}, body, { passkey: passkey }), null))) return;
+  delete cardLocked[requestId]; renderCards();
 }
 function can(type) { return PHONE.scopeAllows(last && last.client ? last.client.scopes : null, type); }
 async function act(type, fields, btn, extra) {
@@ -1369,6 +1500,79 @@ function codeBox(b) {
   bar.appendChild(copy); pre.appendChild(code); box.appendChild(bar); box.appendChild(pre);
   return box;
 }
+// A long answer as sections (the console's own rules, the ANSWER block below): the lead, then each headed section behind a
+// toggle; the closing sections that ask something start open. Copy answer takes the whole text, folded parts included.
+/* answer-copy:begin -- claude-md.js's long-answer rules (golden-thread/<version>/templates/ui/claude-md.js, between its
+   answer-rules markers), copied verbatim; tests/test_gt_ui_long_answer.py checks */
+const ANSWER = (function () {
+  // answer-rules:begin -- long answers (console readability standard, rule 7). An answer reads as SECTIONS: the text
+  // before the first heading is the lead (title ""); a heading line (# to ######) or a line that is only **Bold** starts a
+  // section; a fenced block is never split. `tail` marks the closing sections that ask something of the reader: they
+  // start open. No DOM, no model. The phone page carries this block verbatim (tests/test_gt_ui_long_answer.py checks).
+  var LONG_ANSWER_LINES = 40;
+  var ANSWER_TAIL_RE = /^(?:(?:what\s+i\s+|i\s+)?need(?:s|ed)?\s+from\s+you|what\s+i\s+need|your\s+call|suggestions?|verification|next\s+steps?)\b/i;
+  function answerSections(text) {
+    var lines = String(text == null ? "" : text).replace(/\r\n?/g, "\n").split("\n"), out = [], title = "", body = [], fence = false;
+    function push() {
+      var t = body.join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
+      if (title || t) {
+        out.push({ title: title, text: t, lines: t ? t.split("\n").filter(function (l) { return l.trim(); }).length : 0, tail: ANSWER_TAIL_RE.test(title) });
+      }
+    }
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i], m = null;
+      if (/^\s*(```|~~~)/.test(l)) { fence = !fence; body.push(l); continue; }
+      if (!fence && l.length <= 200) {
+        m = /^ ? ? ?(#+)\s+(.*)$/.exec(l);
+        if (m) { m = m[1].length <= 6 ? m[2].replace(/\s+#+\s*$/, "").trim() : null; }
+        else { m = /^\s*(?:\*\*|__)([^*_]+)(?:\*\*|__):?\s*$/.exec(l); m = m ? m[1].replace(/:\s*$/, "").trim() : null; }
+      }
+      if (m) { push(); title = m.slice(0, 120); body = []; continue; }
+      body.push(l);
+    }
+    push();
+    return out;
+  }
+  function longAnswer(text) {
+    var n = 0, titled = 0;
+    answerSections(text).forEach(function (s) { n += s.lines; if (s.title) { n += 1; titled += 1; } });
+    return n > LONG_ANSWER_LINES && titled >= 2;
+  }
+  // answer-rules:end
+  return { sections: answerSections, long: longAnswer };
+})();
+/* answer-copy:end */
+let secOpen = {};
+function renderSections(md, r) {
+  const secs = ANSWER.sections(r.text), st = secOpen[r.key] || (secOpen[r.key] = {}), bar = el("div", "sec-bar");
+  bar.appendChild(el("span", null, secs.filter(s => s.title).length + " sections"));
+  [["Expand all", true], ["Collapse all", false]].forEach(p => {
+    const all = el("button", "link", p[0]); all.type = "button";
+    all.onclick = () => { secs.forEach((s, i) => { if (s.title) st[i] = p[1]; }); renderAll(); };
+    bar.appendChild(all);
+  });
+  const copy = el("button", "link", "Copy answer"); copy.type = "button";
+  copy.onclick = () => {
+    const done = ok => { copy.textContent = ok ? "Copied" : "Copy failed"; setTimeout(() => { copy.textContent = "Copy answer"; }, 1500); };
+    try { navigator.clipboard.writeText(r.text).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+  };
+  bar.appendChild(copy);
+  let barIn = false;
+  secs.forEach((s, i) => {
+    if (!s.title) { renderMarkdown(md, s.text); return; }
+    if (!barIn) { md.appendChild(bar); barIn = true; }
+    const open = st[i] === undefined ? !!s.tail : !!st[i];
+    const sec = el("div", "sec"), h = el("button", "sec-h"); h.type = "button";
+    h.setAttribute("aria-expanded", open ? "true" : "false");
+    h.appendChild(el("span", null, open ? "\u25be" : "\u25b8"));
+    h.appendChild(el("span", "t", s.title));
+    h.appendChild(el("span", "n", s.lines + (s.lines === 1 ? " line" : " lines")));
+    h.onclick = () => { st[i] = !open; renderAll(); };
+    sec.appendChild(h);
+    if (open && s.text) { const body = el("div", "md"); renderMarkdown(body, s.text); sec.appendChild(body); }
+    md.appendChild(sec);
+  });
+}
 function renderMarkdown(parent, text) {
   PHONE.blocks(text).forEach(b => {
     if (b.t === "code") parent.appendChild(codeBox(b));
@@ -1403,7 +1607,7 @@ function rowNode(r) {
       more.onclick = () => { ansOpen[r.key] = true; renderAll(); };
       n.appendChild(md); n.appendChild(more);
     } else {
-      renderMarkdown(md, r.text);
+      if (!r.partial && ANSWER.long(r.text)) renderSections(md, r); else renderMarkdown(md, r.text);
       n.appendChild(md);
       if (r.minimal && ansOpen[r.key]) { const less = el("button", "link more", "Show less"); less.type = "button"; less.onclick = () => { ansOpen[r.key] = false; renderAll(); }; n.appendChild(less); }
     }
@@ -1439,7 +1643,7 @@ function renderLog(events, open) {
   const rs = PHONE.rows(events, view, { open: open }).map(revealed);
   const log = $("log"), next = {}, keep = [];
   rs.forEach(r => {
-    const sig = JSON.stringify([r.text, r.partial, !!ansOpen[r.key], view.level, prefs.stamps, prefs.phoneTag, r.who]);
+    const sig = JSON.stringify([r.text, r.partial, !!ansOpen[r.key], view.level, prefs.stamps, prefs.phoneTag, r.who, secOpen[r.key] || 0]);
     const old = rowsSeen[r.key];
     const node = old && old.sig === sig ? old.node : rowNode(r);
     next[r.key] = { sig: sig, node: node };
@@ -1510,6 +1714,10 @@ function renderCards() {
         });
         n.appendChild(fs);
       });
+    } else if (c.kind === "tool" && !w.tooLong) n.appendChild(el("div", "what whole", w.fields || "(no input)"));
+    else if (c.kind === "tool") {                                       // never a cut command that looks like all of it
+      n.appendChild(el("div", "why", w.why));
+      n.appendChild(el("div", "what", w.label));
     } else if (w.detail) n.appendChild(el("div", "what", prefs.plain ? w.detail : w.label));
     if (c.expires_at) n.appendChild(el("div", "left", "No answer by " + GTCON.clock(c.expires_at) + " counts as Deny."));
     const held = PHONE.heldWhy(last), blocked = () => !!cardLocked[c.request_id] || !!PHONE.heldWhy(last);
@@ -1534,11 +1742,11 @@ function renderCards() {
     } else if (w.allow) {
       const allow = el("button", w.primary === "allow" ? "primary" : "", "Allow once"); allow.type = "button";
       allow.disabled = !ready || locked;
-      allow.onclick = () => { if (!GTCON.cardReady(cardsShown[c.request_id], Date.now()) || blocked()) return; cardLocked[c.request_id] = true; act("approve", body, null); renderCards(); };
+      allow.onclick = () => { if (!GTCON.cardReady(cardsShown[c.request_id], Date.now()) || blocked()) return; cardLocked[c.request_id] = true; approveCard(c.request_id, body); renderCards(); };
       row.appendChild(allow);
     }
     n.appendChild(row);
-    if (!w.allow) n.appendChild(el("div", "why", /^protected/.test(String(w.why || "")) ? "Only the Mac can allow this one (" + (/^protected \(([^)]*)\)/.exec(w.why) || ["", "a protected place"])[1] + "). Allow it there, or turn on the Mac's \"Let the phone allow protected requests\" button." : "Answer it at the Mac to allow: " + w.why));
+    if (!w.allow && !w.tooLong) n.appendChild(el("div", "why", /^protected/.test(String(w.why || "")) ? "Only the Mac can allow this one (" + (/^protected \(([^)]*)\)/.exec(w.why) || ["", "a protected place"])[1] + "). Allow it there, or turn on the Mac's \"Let the phone allow protected requests\" button." : "Answer it at the Mac to allow: " + w.why));
     if (held) n.appendChild(el("div", "why", held));
     else if (locked) n.appendChild(el("div", "why", "Sent: waiting for the Mac."));
     box.appendChild(n);
@@ -1559,7 +1767,8 @@ function renderIntegrity() {
   if (g.problems.length) n.appendChild(el("div", "what", g.problems.join("\n")));
   n.appendChild(el("div", "why", "Restore puts the listed files back from the Mac's local spare copies of the sealed bytes and " +
                    "moves added files to quarantine. Nothing is accepted as changed. The Mac refuses if it cannot restore all " +
-                   "of them, and then nothing changes. Once they verify, the trip is cleared and journaled as this phone's."));
+                   "of them, and then nothing changes. Once they verify, the trip is cleared and journaled as this phone's. " +
+                   "Your phone's passkey check (face, fingerprint or screen lock) comes before it is sent."));
   const row = el("div", "btns"), b = el("button", "danger", "Restore gt's files"); b.type = "button";
   b.disabled = restoreSent === g.trip;
   b.onclick = () => {
@@ -1590,7 +1799,8 @@ function renderJournal() {
     box.appendChild(n); return;
   }
   n.appendChild(el("div", "why", "Accept it only if you know why records went missing (a restore, a cleanup). The Mac re-anchors " +
-                   "at exactly this head and journals that this phone accepted it."));
+                   "at exactly this head and journals that this phone accepted it. Your phone's passkey check (face, " +
+                   "fingerprint or screen lock) comes before it is sent."));
   const row = el("div", "btns"), b = el("button", "danger", "Accept this journal"); b.type = "button";
   b.disabled = journalSent === key;
   b.onclick = () => {
@@ -1689,7 +1899,7 @@ function renderAcks() {
   });
 }
 // The Mac's alerts (feed `alerts`: fixed text, rising ids): the newest three not dismissed here, a buzz for a new one that needs
-// you. Dismissals are kept on this phone only. The first feed read never buzzes for what was already there.
+// you. A `notice` is one of the Mac's notifications (gt_notify): its type and level in fixed words, never its message. Dismissals are kept on this phone only. The first feed read never buzzes for what was already there.
 // Several live sessions at once (like the Claude app): one chip each; the chosen one is what the page shows and the composer
 // writes to. A dot marks a session that is asking you. Shown only when there are two or more.
 function renderSessbar() {
@@ -1710,6 +1920,22 @@ function renderSessbar() {
     box.appendChild(b);
   });
 }
+// The hint bar's one line: the Mac's own pick for this session (gt_console_hints), sent as its rule and fixed words. The x
+// hides that hint until the pick changes (another hint, or none), as in the console; nothing is sent to the Mac for it.
+let hintHidden = "";
+function renderHint() {
+  const box = $("hint"); clear(box);
+  const h = last && last.session && last.session.hint;
+  if (!h || typeof h !== "object" || typeof h.id !== "string" || typeof h.text !== "string" || !h.text) { hintHidden = ""; box.hidden = true; return; }
+  if (hintHidden && hintHidden !== h.id) hintHidden = "";
+  box.hidden = !!viewing || hintHidden === h.id;
+  if (box.hidden) return;
+  box.className = h.level === "warn" ? "warn" : "";
+  box.appendChild(el("span", "t", h.text));
+  const x = el("button", null, "\u00d7"); x.type = "button"; x.setAttribute("aria-label", "Hide this hint");
+  x.onclick = () => { hintHidden = h.id; renderHint(); };
+  box.appendChild(x);
+}
 let alertTop = null;
 function alertsGone() { try { const g = JSON.parse(store.get("alertsGone") || "[]"); return Array.isArray(g) ? g : []; } catch (e) { return []; } }
 function renderAlerts() {
@@ -1717,7 +1943,7 @@ function renderAlerts() {
   const list = (last && Array.isArray(last.alerts) ? last.alerts : []).filter(a => a && Number.isInteger(a.id) && typeof a.text === "string");
   const top = list.reduce((m, a) => Math.max(m, a.id), 0);
   if (alertTop !== null && top > alertTop) {
-    const fresh = list.filter(a => a.id > alertTop && (a.kind === "needs-you" || a.kind === "failed"));
+    const fresh = list.filter(a => a.id > alertTop && (a.kind === "needs-you" || a.kind === "failed" || (a.kind === "notice" && (a.level === "action_required" || a.level === "critical"))));
     if (fresh.length) {
       if (prefs.haptics && navigator.vibrate) { try { navigator.vibrate([20, 60, 20]); } catch (e) {} }
       if (prefs.sound) beep();
@@ -1728,11 +1954,33 @@ function renderAlerts() {
   const shown = list.filter(a => gone.indexOf(a.id) < 0).slice(-3).reverse();
   box.hidden = !shown.length;
   shown.forEach(a => {
-    const row = el("div", "alert" + (a.kind === "needs-you" || a.kind === "failed" || a.kind === "stuck" ? " warn" : ""));
+    const crit = a.kind === "notice" && a.level === "critical";
+    const warn = a.kind === "needs-you" || a.kind === "failed" || a.kind === "stuck" || (a.kind === "notice" && (a.level === "warning" || a.level === "action_required"));
+    const row = el("div", "alert" + (crit ? " crit" : warn ? " warn" : ""));
+    row.setAttribute("role", a.kind === "notice" ? "alert" : "status");
     row.appendChild(el("span", "t", a.text + (typeof a.at === "number" ? " · " + PHONE.ago(Date.now() / 1000 - a.at) : "")));
     const x = el("button", null, "Dismiss"); x.type = "button";
     x.onclick = () => { store.set("alertsGone", JSON.stringify(alertsGone().concat([a.id]).slice(-60))); renderAlerts(); };
     row.appendChild(x);
+    box.appendChild(row);
+  });
+}
+function renderTerminal() {
+  const box = $("terminal"); clear(box);
+  const rows = (last && Array.isArray(last.terminal) ? last.terminal : []).filter(r => r && typeof r.folder === "string");
+  box.hidden = !rows.length;
+  rows.slice(0, 20).forEach(r => {
+    const line = r.asking ? "asking you" : String(r.status || r.state);
+    const row = el("div", "term" + (r.asking ? " warn" : ""), "Terminal · " + (r.folder || "session") + " · " + line +
+      (r.notes ? " · " + r.notes + " note" + (r.notes > 1 ? "s" : "") + " waiting" : ""));
+    if (r.state !== "ended" && can("note")) {
+      const b = el("button", null, "Note"); b.type = "button";
+      b.onclick = () => {
+        const t = prompt("Note for " + (r.folder || "this session") + " (it shows at the next prompt typed there)");
+        if (t && t.trim()) act("note", { session: r.session_id, text: t.trim().slice(0, 2000) }, b);
+      };
+      row.appendChild(b);
+    }
     box.appendChild(row);
   });
 }
@@ -1765,11 +2013,38 @@ function followBottom() {
   if (prefs.autoscroll && stick) { sc.scrollTop = sc.scrollHeight; $("jump").hidden = true; }
   else { $("jump").hidden = d() < 160; }
 }
+// Quick ask: shown only when the Mac sends the block (this phone has the right and Quick Ask is on). The answer is
+// the Mac's scrubbed text, shown with textContent only.
+function renderQuickAsk() {
+  const q = last && last.quickask, box = $("qa");
+  box.hidden = !(q && can("quickask") && q.engines.length);
+  if (box.hidden) return;
+  const pick = $("qa-engine"), key = q.engines.map(e => e.id).join(" ");
+  if (pick.getAttribute("data-key") !== key) {
+    const held = pick.value;
+    pick.textContent = "";
+    for (const e of q.engines) { const o = el("option", "", e.label + " (" + e.cost + ")"); o.value = e.id; pick.appendChild(o); }
+    pick.value = q.engines.some(e => e.id === held) ? held : q.engines[0].id;
+    pick.setAttribute("data-key", key);
+  }
+  const a = q.last;
+  $("qa-go").disabled = !!(a && a.state === "running");
+  say("qa-said", !a ? "" : a.state === "running" ? "Asking " + a.engine + "…" : a.state === "failed" ? "Not answered" : "Answer from " + a.engine);
+  $("qa-answer").textContent = a ? a.answer : "";
+}
+async function sendQuickAsk() {
+  const text = $("qa-text").value.trim(), engine = $("qa-engine").value;
+  if (!text || !engine) { say("qa-said", "Type a question first."); return; }
+  if (await act("quickask", { engine: engine, text: text }, $("qa-go"))) say("qa-said", "Sent to the Mac.");
+}
 function renderAll() {
+  renderQuickAsk();
   renderAcks();
   renderConn();
   renderAlerts();
+  renderHint();
   renderSessbar();
+  renderTerminal();
   renderChips();
   renderViewing();
   renderLog(currentEvents(), currentOpen());
@@ -1904,8 +2179,8 @@ const SETTINGS = [
   ["theme", "Theme", { auto: "Follow the phone", light: "Light", dark: "Dark", contrast: "High contrast" }],
   ["size", "Text size", null],
   ["density", "Spacing", { comfortable: "Comfortable", compact: "Compact" }],
-  ["level", "View level", { mac: "Follow the Mac", minimal: "Minimal", simple: "Simple", answers: "Answers", steps: "Steps", everything: "Everything" },
-   "Minimal: your message, one line while Claude works, then its closing question. Everything adds steps, thinking and system lines."],
+  ["level", "View level", { mac: "Follow the Mac", minimal: "Minimal", typical: "Typical", full: "Full user", everything: "Everything" },
+   "Minimal: your messages and the answers. Typical adds one line per action. Full user adds results and thinking. Everything adds system lines."],
   ["plain", "Plain words on approval cards", null, "“Read a file” instead of the tool's name and command (details stay one tap away)."],
   ["activity", "Show the activity line", null],
   ["modelChip", "Show the model", null],
@@ -1987,6 +2262,7 @@ function openSettings(refresh) {
     b.appendChild(ro("Mac settings this phone may change", "none: change them at the Mac"));
   }
   b.appendChild(el("p", "muted", "Raising the mode, every other setting, pairing and the Touch ID unlock stay at the Mac."));
+  pushControls(b);
   b.appendChild(el("h3", null, "This phone"));
   b.appendChild(ro("Name", (cfg && cfg.name) || "phone"));
   b.appendChild(ro("Repository", cfg ? cfg.repo + " (" + cfg.branch + ")" : ""));
@@ -2055,14 +2331,52 @@ function wire() {
   $("b-sessions").onclick = openSessions;
   $("b-settings").onclick = () => openSettings(false);
   $("sheet-close").onclick = closeSheet;
+  $("qa-go").onclick = sendQuickAsk;
   document.addEventListener("keydown", e => { if (e.key === "Escape" && sheetOpen) closeSheet(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { hello(true); kick(0); } });
   const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   if (mq && mq.matches && prefs.motion === "auto") document.documentElement.setAttribute("data-motion", "reduce");
 }
 
+// ---- push alerts with the page closed. The Mac sends only a kind; sw.js holds the words.
+const standalone = () => !!(navigator.standalone || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches));
+async function setPush(on) {
+  const reg = await navigator.serviceWorker.ready;
+  const old = await reg.pushManager.getSubscription();
+  if (!on) {
+    if (old) await old.unsubscribe();
+    return act("push", { endpoint: "", p256dh: "", auth: "" }, null);
+  }
+  const key = last && last.push && last.push.key;
+  if (!key) return say("note", "The Mac has not sent its alert key yet: try again in a moment.");
+  if (await Notification.requestPermission() !== "granted") return say("note", "Notifications are blocked for this app.");
+  if (old) await old.unsubscribe();
+  const raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  const j = (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw })).toJSON();
+  return act("push", { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, null);
+}
+function pushControls(b) {
+  b.appendChild(el("h3", null, "Alerts when the page is closed"));
+  if (!("serviceWorker" in navigator) || !window.PushManager || !window.Notification) {
+    b.appendChild(el("p", "muted", /iP(hone|ad)/.test(navigator.userAgent) && !standalone()
+      ? "On iPhone: Share, then Add to Home Screen, and open gt from there (iOS 16.4 or later)."
+      : "This browser cannot receive push alerts."));
+    return;
+  }
+  const on = !!(last && last.push && last.push.on);
+  const t = el("button", "srow", on ? "Turn alerts off" : "Turn alerts on"); t.type = "button";
+  t.onclick = () => { t.disabled = true; setPush(!on).catch(e => say("note", "Alerts: " + e.message)).then(() => { t.disabled = false; }); };
+  b.appendChild(t);
+  b.appendChild(el("p", "muted", "Sent while the gt console runs on your Mac. An alert says only what kind of thing happened."));
+}
 async function main() {
   loadPrefs(); applyPrefs();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  $("paste-go").onclick = () => {
+    const p = /#gt-phone=([A-Za-z0-9_-]+)\s*$/.exec($("paste-link").value || "");
+    $("paste-link").value = "";
+    if (p) startPairing(p[1]); else $("unpaired-why").textContent = "That is not a pairing link.";
+  };
   const m = /#gt-phone=([A-Za-z0-9_-]+)$/.exec(location.hash || "");
   if (m) return startPairing(m[1]);
   try { cfg = JSON.parse(store.get("cfg") || "null"); } catch (e) { cfg = null; }
