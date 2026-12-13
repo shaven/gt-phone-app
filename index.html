@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7CgoC0o3q7LE+hNCQJIk0I8ONuER3uCBkF4d7U1NnMo='; style-src 'sha256-Wa/UlZBum8ryArC1t7bhXWCbeLEoN4Fx8LzuBIWKiYk='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ERubQaTh2RpYkRdMCI2Cv38E5ZRllbALaehoS9jC0xE='; style-src 'sha256-Wa/UlZBum8ryArC1t7bhXWCbeLEoN4Fx8LzuBIWKiYk='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: publish it as is (a public GitHub Pages repository of its own will do). It holds no
      repository name, token or key; the pairing link brings them. A GitHub Enterprise API base (the pairing's "a")
@@ -1236,7 +1236,9 @@ var PHONE = (function () {
     list = (list || []).filter(function (e) { return e && typeof e === "object" && typeof e.seq === "number"; });
     var narr = GTCON.narration(list), marks = GTCON.plainMarks(list, !!o.open), plainLv = GTCON.plainLevel(view.level), out = [];
     list.forEach(function (e) {
-      if (!GTCON.visible(e, view, narr, marks)) { return; }
+      // a question waiting at the terminal is never hidden as a note between steps, and never cut short
+      var asks = e.kind === "assistant_text" && String((e.data || {}).text || "").indexOf("**Waiting on your answer in the terminal:**") === 0;
+      if (!asks && !GTCON.visible(e, view, narr, marks)) { return; }
       var d = e.data || {}, key = GTCON.mkey(e) || "s" + e.seq, r = { key: key, kind: e.kind, ts: typeof e.ts === "string" ? e.ts : "", ev: e };
       if (e.kind === "user") {
         var said = userText(d);
@@ -1245,7 +1247,7 @@ var PHONE = (function () {
         var t = String(d.text || "");
         if (view.show && view.show.stamps === false) { t = GTCON.stripStamp(t); }
         r.who = "Claude"; r.text = t; r.md = true; r.partial = !!d.partial;
-        if (view.show && !view.show.full && !d.partial) { r.minimal = GTCON.minimalAnswer(t); }
+        if (!asks && view.show && !view.show.full && !d.partial) { r.minimal = GTCON.minimalAnswer(t); }
       } else {
         var w = (plainLv && GTCON.simpleWords(e)) || GTCON.describe(e);
         if (!w) { return; }
