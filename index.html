@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-somuzluTFDd4iSeL3TLnTyhw8sWcyK04N3Px5EIb9Bk='; style-src 'sha256-Wa/UlZBum8ryArC1t7bhXWCbeLEoN4Fx8LzuBIWKiYk='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7CgoC0o3q7LE+hNCQJIk0I8ONuER3uCBkF4d7U1NnMo='; style-src 'sha256-Wa/UlZBum8ryArC1t7bhXWCbeLEoN4Fx8LzuBIWKiYk='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: publish it as is (a public GitHub Pages repository of its own will do). It holds no
      repository name, token or key; the pairing link brings them. A GitHub Enterprise API base (the pairing's "a")
@@ -1222,6 +1222,12 @@ var PHONE = (function () {
     }
     return out;
   }
+  // A message sent from the phone comes back with the Mac's tags in front ("From the gt Console: From the phone: ").
+  // -> the words as typed, and "phone" as the source when the phone tag was there.
+  function userText(d) {
+    var t = String((d && d.text) || "").replace(/^From the gt Console: /, ""), tag = /^From the phone: /;
+    return { text: t.replace(tag, ""), source: tag.test(t) || (d && d.source === "phone") ? "phone" : "" };
+  }
   // The transcript rows for a list of console events at a view level: the console's own filter (visible,
   // narration, plainMarks) and words (describe, simpleWords, minimalAnswer). -> [{key, kind, who, text, md,
   // source, ts, cls, minimal, partial}]
@@ -1233,7 +1239,8 @@ var PHONE = (function () {
       if (!GTCON.visible(e, view, narr, marks)) { return; }
       var d = e.data || {}, key = GTCON.mkey(e) || "s" + e.seq, r = { key: key, kind: e.kind, ts: typeof e.ts === "string" ? e.ts : "", ev: e };
       if (e.kind === "user") {
-        r.who = "You"; r.text = String(d.text || ""); r.source = d.source === "phone" ? "phone" : "";
+        var said = userText(d);
+        r.who = "You"; r.text = said.text; r.source = said.source;
       } else if (e.kind === "assistant_text") {
         var t = String(d.text || "");
         if (view.show && view.show.stamps === false) { t = GTCON.stripStamp(t); }
@@ -1489,7 +1496,7 @@ var PHONE = (function () {
       if (at >= 0) { out.splice(at, 1); }
       out.push(t);
     }
-    (events || []).forEach(function (e) { if (e && e.kind === "user" && e.cat !== "system" && e.data) { add(e.data.text); } });
+    (events || []).forEach(function (e) { if (e && e.kind === "user" && e.cat !== "system" && e.data) { add(userText(e.data).text); } });
     (typed || []).forEach(add);
     return out.slice(-HISTORY_MAX);
   }
@@ -1593,7 +1600,7 @@ var PHONE = (function () {
            liveStatusWord: liveStatusWord, liveGroups: liveGroups, historyList: historyList, cmdFilter: cmdFilter, pasteWhy: pasteWhy, draftText: draftText,
            MAX_PROMPT: MAX_PROMPT, PREFS_VERSION: PREFS_VERSION, cmdList: cmdList, cmdMatches: cmdMatches, canonical: canonical, PREF_ENUMS: PREF_ENUMS, PREF_BOOLS: PREF_BOOLS, SIZES: SIZES,
            prefsDefaults: prefsDefaults, cleanPrefs: cleanPrefs, levelOf: levelOf, pollMs: pollMs, rateWait: rateWait, ago: ago,
-           feedOk: feedOk, safeHref: safeHref, inline: inline, blocks: blocks, rows: rows, activity: activity, card: card,
+           feedOk: feedOk, userText: userText, safeHref: safeHref, inline: inline, blocks: blocks, rows: rows, activity: activity, card: card,
            chips: chips, sessions: sessions, composerWhy: composerWhy, promptCheck: promptCheck, ackWords: ackWords,
            auditWords: auditWords, MAC_SETTABLE: MAC_SETTABLE, macSettingWhy: macSettingWhy, macSettingNow: macSettingNow,
            heldWhy: heldWhy, integrityCard: integrityCard, restoreWords: restoreWords, SCOPE_TYPES: SCOPE_TYPES,
@@ -2385,7 +2392,7 @@ function renderOutbox() {
     if (o.state === "refused") return true;
     if (now - o.at >= 600000) return false;
     for (const ev of userEvents) {
-      const text = (ev.data || {}).text;
+      const text = PHONE.userText(ev.data).text;
       const seq = typeof ev.seq === "number" ? ev.seq : 0;
       if (text === o.text && seq > (o.seq || 0)) return false;
     }
