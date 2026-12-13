@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-J1eutrgB9wfOrlGCK8Q0av/+cO8BDXiinAl1UZSeVms='; style-src 'sha256-KELRgG1RGtd9jnMA5JEJlfdTo/6Un9g1vnFiaNeZqQs='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-somuzluTFDd4iSeL3TLnTyhw8sWcyK04N3Px5EIb9Bk='; style-src 'sha256-Wa/UlZBum8ryArC1t7bhXWCbeLEoN4Fx8LzuBIWKiYk='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: publish it as is (a public GitHub Pages repository of its own will do). It holds no
      repository name, token or key; the pairing link brings them. A GitHub Enterprise API base (the pairing's "a")
@@ -24,16 +24,19 @@
 :root { --bg: #ffffff; --fg: #1d1d1f; --muted: #6e6e73; --line: #d9d9de; --card: #f4f4f6; --bubble: #ececf0;
   --accent: #b4552d; --accent-fg: #ffffff; --ok: #1b7f3b; --bad: #b3261e; --warn: #8a5a00; --code: #f0f0f3;
   --fs: 17px; --gap: 12px; --pad: 10px; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="contrast"]) { --bg: #1a1a1c;
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="soft"]):not([data-theme="contrast"]) { --bg: #1a1a1c;
   --fg: #ececee; --muted: #a1a1a6; --line: #3a3a3e; --card: #262629; --bubble: #333338; --accent: #e08a62;
   --accent-fg: #1a1a1c; --ok: #5cc27c; --bad: #ff7a70; --warn: #e0b04f; --code: #222225; color-scheme: dark; } }
 :root[data-theme="dark"] { --bg: #1a1a1c; --fg: #ececee; --muted: #a1a1a6; --line: #3a3a3e; --card: #262629;
   --bubble: #333338; --accent: #e08a62; --accent-fg: #1a1a1c; --ok: #5cc27c; --bad: #ff7a70; --warn: #e0b04f;
   --code: #222225; color-scheme: dark; }
+:root[data-theme="soft"] { --bg: #151b23; --fg: #c5d0dc; --muted: #94a3b3; --line: #3a4654; --card: #1d2630;
+  --accent: #8fc9ff; --accent-fg: #151b23; color-scheme: dark; }
 :root[data-theme="contrast"] { --bg: #000000; --fg: #ffffff; --muted: #e0e0e0; --line: #ffffff; --card: #000000;
   --bubble: #1f1f1f; --accent: #ffd400; --accent-fg: #000000; --ok: #7dff9a; --bad: #ff8a80; --warn: #ffd400;
   --code: #111111; color-scheme: dark; }
 :root[data-density="compact"] { --gap: 6px; --pad: 6px; }
+:root[data-density="roomy"] { --gap: 16px; --pad: 14px; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
 body { font: var(--fs)/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden;
@@ -97,10 +100,104 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
   padding: 8px 14px 12px; overscroll-behavior: contain; }
 #ptr { text-align: center; font-size: 0.8em; color: var(--muted); height: 0; overflow: hidden; transition: height 0.15s; }
 #ptr.on { height: 28px; }
+/* the conversation is drawn with the console's own rows: dev/sync_phone_page.py copies them between these two lines */
+/* console-rows:begin */
+.cl {
+  --c-bg: #0d1117; --c-panel: #161b22; --c-fg: #e6edf3; --c-dim: #8b949e; --c-line: #30363d; --c-acc: #79c0ff; --c-edge: #5b6877;
+  --c-user: #d2a8ff; --c-ok: #3fb950; --c-warn: #d29922; --c-bad: #f85149; --c-add: #3fb950; --c-del: #f85149;
+  --c-add-bg: rgba(63, 185, 80, 0.14); --c-del-bg: rgba(248, 81, 73, 0.14); --c-hit: #6e5100; --c-cur: #f2cc60;
+  --c-cur-fg: #0d1117; --c-sel: rgba(121, 192, 255, 0.3); --c-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --c-font: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; --c-size: 14px; --c-lh: 1.35;
+  --c-lig: none; --c-caret: bar; --c-gap: 0.35em;
+  --c-msg: color-mix(in srgb, var(--c-fg) 8%, var(--c-bg));
+  position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+  background: var(--c-bg); color: var(--c-fg); font-family: var(--c-font); font-size: var(--c-size);
+  line-height: var(--c-lh); font-variant-ligatures: var(--c-lig); overflow-wrap: anywhere;
+}
+.cl[data-theme="light"] {
+  --c-bg: #ffffff; --c-panel: #f6f8fa; --c-fg: #1f2328; --c-dim: #59636e; --c-line: #d1d9e0; --c-acc: #0550ae; --c-edge: #6e7781;
+  --c-user: #6f42c1; --c-ok: #1a7f37; --c-warn: #9a6700; --c-bad: #cf222e; --c-add: #1a7f37; --c-del: #cf222e;
+  --c-add-bg: #dafbe1; --c-del-bg: #ffebe9; --c-hit: #fff1a8; --c-cur: #f2cc60; --c-cur-fg: #1f2328;
+  --c-sel: rgba(5, 80, 174, 0.18); --c-shadow: 0 12px 32px rgba(31, 35, 40, 0.18);
+}
+@media (prefers-color-scheme: light) {
+  .cl[data-theme="auto"] {
+    --c-bg: #ffffff; --c-panel: #f6f8fa; --c-fg: #1f2328; --c-dim: #59636e; --c-line: #d1d9e0; --c-acc: #0550ae; --c-edge: #6e7781;
+    --c-user: #6f42c1; --c-ok: #1a7f37; --c-warn: #9a6700; --c-bad: #cf222e; --c-add: #1a7f37; --c-del: #cf222e;
+    --c-add-bg: #dafbe1; --c-del-bg: #ffebe9; --c-hit: #fff1a8; --c-cur: #f2cc60; --c-cur-fg: #1f2328;
+    --c-sel: rgba(5, 80, 174, 0.18); --c-shadow: 0 12px 32px rgba(31, 35, 40, 0.18);
+  }
+}
+.cl[data-theme="soft"] {
+  --c-bg: #151b23; --c-panel: #1d2630; --c-fg: #c5d0dc; --c-dim: #94a3b3; --c-line: #3a4654; --c-acc: #8fc9ff; --c-edge: #66778a;
+}
+.cl[data-theme="contrast"] {
+  --c-bg: #000000; --c-panel: #0b0b0b; --c-fg: #ffffff; --c-dim: #e0e0e0; --c-line: #ffffff; --c-acc: #ffd60a; --c-edge: #ffffff;
+  --c-user: #ffd60a; --c-ok: #7cfc00; --c-warn: #ffd60a; --c-bad: #ff7070; --c-add: #7cfc00; --c-del: #ff7070;
+  --c-add-bg: #002a00; --c-del-bg: #2a0000; --c-hit: #5a4a00; --c-cur: #ffd60a; --c-cur-fg: #000000;
+  --c-sel: rgba(255, 214, 10, 0.4); --c-shadow: 0 0 0 2px #ffffff;
+}
+.cl-out { display: flex; flex-direction: column; gap: var(--c-gap); }
+.cl-row { position: relative; display: grid; grid-template-columns: auto 1.4em minmax(0, 1fr); align-items: start; min-width: 0; }
+.cl-ts { display: none; color: var(--c-dim); font-size: 0.85em; padding-right: 0.6em; user-select: none; -webkit-user-select: none; }
+.cl.ts .cl-ts { display: inline; }
+.cl-ts { grid-column: 1; }
+.cl-gl { grid-column: 2; color: var(--c-dim); user-select: none; -webkit-user-select: none; text-align: center; }
+.cl-body { grid-column: 3; min-width: 0; padding-right: 1.75rem; overflow-wrap: anywhere; }
+.cl-text { white-space: pre-wrap; }
+.k-user .cl-gl, .k-user .cl-body { color: var(--c-user); }
+.k-user .cl-body { font-weight: 700; }
+.cl-row.k-user { background: var(--c-msg); margin-inline: -0.75rem; padding-inline: 0.75rem; }   /* your message: a full-width band, as in the terminal */
+.k-answer .cl-gl { color: var(--c-fg); }
+.k-thinking, .k-system, .k-end, .k-quiet, .cl-row.quiet { color: var(--c-dim); }
+.k-thinking .cl-text { font-style: italic; }
+.k-step .cl-gl { color: var(--c-ok); }
+.k-error, .cl-row.warn { color: var(--c-bad); }
+.k-approval .cl-gl { color: var(--c-warn); }
+.k-decision.denied .cl-gl { color: var(--c-bad); }
+.k-decision.allowed .cl-gl { color: var(--c-ok); }
+.cl-tool { font-weight: 700; }
+.cl-res { display: flex; flex-direction: column; gap: 0.15em; min-width: 0; }
+.cl-block { margin: 0.1em 0 0; padding: 0.3em 0.5em; border-left: 2px solid var(--c-line); background: var(--c-panel); border-radius: 0 4px 4px 0;
+  max-height: 32em; overflow: auto; }
+.cl-block .d-add { color: var(--c-add); background: var(--c-add-bg); display: block; }
+.cl-block .d-del { color: var(--c-del); background: var(--c-del-bg); display: block; }
+.cl-block .d-hunk { color: var(--c-acc); display: block; }
+.cl-block .d-head { color: var(--c-dim); font-weight: 700; display: block; }
+.cl-block .d-ctx { display: block; }
+/* console-rows:end */
+/* the console's "need from you" and suggestion boxes, folds and folded-row indent (copied by dev/sync_phone_page.py) */
+/* console-extra:begin */
+/* what the reader is asked to give: a left bar, so it is never missed. --c-need, --c-need-item, --c-sug and --c-ver
+   are the reader's to set (user.css); each has a default here */
+.cl .cl-need { border: 0; border-left: 3px solid var(--c-need, var(--c-acc)); border-radius: 0; padding: 0.2em 0 0.2em 0.8em; margin: 0.65em 0; }
+.cl .cl-need > .cl-md > p:first-child, .cl .cl-need > .cl-md > p:first-child strong, .cl .cl-need > .cl-sec-h { color: var(--c-need, var(--c-acc)); font-weight: 700; }
+.cl .cl-need li { color: var(--c-need-item, color-mix(in srgb, #2fd0dc 45%, var(--c-fg))); }
+.cl .cl-need li strong { color: inherit; }
+.cl .cl-sug { border-left: 3px solid var(--c-sug, var(--c-ok)); padding: 0.05em 0 0.05em 0.7em; margin: 0.4em 0; }
+.cl .cl-sug > .cl-md > p:first-child strong, .cl .cl-sug > .cl-sec-h { color: var(--c-sug, var(--c-ok)); }
+.cl-fold { align-self: flex-start; min-height: 0; padding: 0 0.4em; border-color: transparent; background: transparent; color: var(--c-dim); font-size: 0.9em; }
+.cl-fold:hover { color: var(--c-fg); }
+/* quiet at rest, full on hover, focus or when open (`.cl button` outranks `.cl-fold`, so the pair is spelled out).
+   Text is --c-fg at 0.65 so it stays >= 4.5:1 in every built-in theme. A failed count sits outside the button, never faded. */
+.cl button.cl-fold { min-height: 0; padding: 0 0.4em; line-height: var(--c-lh); border-color: transparent; background: transparent; color: var(--c-fg); opacity: 0.65; }
+.cl button.cl-fold:hover, .cl button.cl-fold:focus-visible, .cl button.cl-fold[aria-expanded="true"] { opacity: 1; }
+.cl-grp .cl-gl { opacity: 0.55; }
+.cl-row.cl-grp { padding-left: 1.4em; }   /* the action line (dot and fold button) is indented as one row */
+.cl-under { margin-left: 2.4em; }
+/* console-extra:end */
+.cl button.cl-fold { min-height: 36px; }   /* a finger, not a pointer */
+.cl .cl-row.cl-grp { align-items: center; }   /* so the dot stays level with that taller button */
+.cl [data-g]::before { content: attr(data-g); }
+.cl-dim { color: var(--c-dim); }
+/* the phone's older words for colour, answered by the console's inside the conversation */
+.cl { --fg: var(--c-fg); --muted: var(--c-dim); --line: var(--c-line); --code: var(--c-panel); --accent: var(--c-acc);
+  background: var(--c-bg); color: var(--c-fg); border-radius: 8px; padding: 6px 0.75rem; flex: none; }
+/* the need box in amber, set the way the console's own colour choice for it does (gt-colours.css) */
+.cl { --c-need: var(--c-warn); --c-need-item: color-mix(in srgb, var(--c-warn) 45%, var(--c-fg)); }
+.cl .cl-need > .cl-md > :is(h1, h2, h3, h4, h5, h6):first-child { color: var(--c-need); }
 .row { margin: var(--gap) 0; overflow-wrap: anywhere; }
 .row.user { display: flex; flex-direction: column; align-items: flex-end; }
-.bubble { background: var(--bubble); border-radius: 18px 18px 4px 18px; padding: var(--pad) 14px; max-width: 86%;
-  white-space: pre-wrap; }
 .tag { font-size: 0.72em; color: var(--muted); margin-top: 2px; }
 .row.claude .md > :first-child { margin-top: 0; }
 .row.meta { font-size: 0.82em; color: var(--muted); border-left: 2px solid var(--line); padding: 2px 8px; white-space: pre-wrap; }
@@ -150,23 +247,71 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 .opt { display: block; width: 100%; text-align: left; margin: 4px 0; white-space: normal; }
 .opt.on { font-weight: 700; outline: 2px solid currentColor; }
 .btns button { flex: 1 1 0; }
-#outbox .row .bubble { opacity: 0.75; }
+#outbox:empty { display: none; }
 #jump { position: fixed; right: 16px; bottom: calc(110px + env(safe-area-inset-bottom)); border-radius: 999px;
   width: 44px; height: 44px; padding: 0; font-size: 1.4em; line-height: 1; z-index: 5;
   background: var(--card); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
 #activity { font-size: 0.85em; color: var(--muted); padding: 2px 16px; min-height: 0; }
 .sugg { display: flex; gap: 6px; overflow-x: auto; padding: 4px 12px; scrollbar-width: none; }
 .sugg button { flex: 0 0 auto; min-height: 36px; padding: 4px 12px; border-radius: 999px; font-size: 0.85em; }
-#composer { display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line); }
-#app.kb #composer { padding-bottom: 8px; }
-#input { flex: 1 1 auto; min-width: 0; resize: none; max-height: 40vh; min-height: 44px; padding: 10px 14px; border-radius: 22px;
-  border: 1px solid var(--line); background: var(--card); }
-#send { border-radius: 999px; width: 44px; padding: 0; font-size: 1.2em; }
+/* one pill, one line tall (44px field + 4px + 1px each side = 54px): the box and the round send/interrupt button inside it */
+#composer { padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); }
+#app.kb #composer { padding-bottom: 6px; }   /* the keyboard covers the home bar */
+#pill { display: flex; gap: 6px; align-items: flex-end; padding: 4px; border: 1px solid var(--line); border-radius: 27px;
+  background: var(--card); }
+#pill:focus-within { border-color: var(--accent); }
+#input { flex: 1 1 auto; min-width: 0; resize: none; max-height: min(40vh, calc(9em + 18px)); min-height: 44px;
+  padding: 9px 4px 9px 12px; line-height: 1.5; border: 0; background: none; }   /* grows with the text, to six lines */
+#input:focus-visible { outline: none; }           /* the pill's border shows the focus */
+#send { flex: 0 0 auto; border-radius: 999px; width: 44px; height: 44px; padding: 0; font-size: 1.2em; }
 #note { font-size: 0.8em; color: var(--warn); padding: 0 16px; }
 /* The conversation shrinks; the strips around the box never do. A sideways-scrolling strip (the command and
    suggestion chips) may otherwise shrink to nothing when the keyboard takes the space. */
 #activity, .sugg, #composer, #note { flex: 0 0 auto; }
+/* history, commands, find, and long pastes held as chips */
+#tools, #find, #pastes { flex: 0 0 auto; display: flex; gap: 6px; align-items: center; }
+#tools { padding: 2px 12px; }
+#tools button { min-height: 36px; padding: 2px 12px; border-radius: 999px; font-size: 0.85em; }
+#find { padding: 4px 8px; border-bottom: 1px solid var(--line); }
+#find input { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); }
+#find-n { font-size: 0.8em; color: var(--muted); white-space: nowrap; }
+#find button { min-width: 40px; padding: 4px; }
+#pastes { flex-wrap: wrap; padding: 0 0 4px; }
+.paste { display: inline-flex; align-items: center; border: 1px solid var(--accent); border-radius: 999px; font-size: 0.82em; }
+.paste button { min-height: 36px; min-width: 36px; padding: 2px 10px; border: 0; background: none; }
+.cl .cl-row.found { box-shadow: inset 3px 0 0 var(--c-warn); }
+.cl .cl-row.found-cur { box-shadow: inset 3px 0 0 var(--c-cur); background: var(--c-sel); }
+::highlight(gt-find) { background-color: #6e5100; color: #ffffff; }
+/* GT Live: the Mac's terminal conversations, drawn from memory only while this sheet is open */
+#b-live { border: 0; background: none; color: var(--accent); font-size: 0.85em; padding: 4px 6px; }
+.gtl { border: 1px solid var(--line); border-radius: 12px; margin: 8px 0; padding: 4px 8px; overflow-wrap: anywhere; }
+.gtl > button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 4px 2px; }
+.gtl .sub { display: block; font-size: 0.78em; color: var(--muted); }
+.gtl .cl { margin-top: 6px; }
+.levels { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.levels button[aria-pressed="true"] { border-color: var(--accent); font-weight: 700; }
+/* the shared look: word marks, and the chosen colours on the conversation and the bars around it only.
+   Approval cards, the integrity box, the journal and the settings sheet are never reached. */
+.cl .cl-num { color: var(--c-acc); font-weight: 700; }
+.cl .cl-warn { color: var(--c-hwarn, var(--c-warn)); font-weight: 700; }
+.cl .cl-hbad { color: var(--c-hbad, var(--c-bad)); font-weight: 700; }
+.cl .cl-hgood { color: var(--c-hgood, var(--c-ok)); font-weight: 700; }
+.cl .cl-h4 { color: var(--c-h4, #a371f7); font-weight: 700; }
+.cl .cl-h5 { color: var(--c-h5, #2fb8c4); font-weight: 700; }
+.cl .cl-h6 { color: var(--c-h6, #db61a2); font-weight: 700; }
+.cl .cl-h7 { color: var(--c-h7, #e3934b); font-weight: 700; }
+.cl .cl-h8 { color: var(--c-h8, #6c9eff); font-weight: 700; }
+.cl .cl-h9 { color: var(--c-h9, #8fbc5a); font-weight: 700; }
+.cl .cl-h10 { color: var(--c-h10, #b08968); font-weight: 700; }
+.cl[data-nohl] :is(.cl-num, .cl-warn, .cl-hbad, .cl-hgood, .cl-h4, .cl-h5, .cl-h6, .cl-h7, .cl-h8, .cl-h9, .cl-h10) { color: inherit; font-weight: inherit; }
+.cl[data-tint~="code"] :is(code, pre) { color: var(--gt-code); }
+.cl[data-tint~="link"] :is(a, h2, h3) { color: var(--gt-link); }
+.cl[data-tint~="ts"] .cl-ts { color: var(--gt-ts); }
+.cl[data-wrap="off"] :is(.cl-text, pre) { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+[data-tint~="fg"]:not(.cl) { color: var(--fg); }
+[data-tint~="bg"]:not(.cl) { background: var(--bg); }
+.set input[type="text"] { max-width: 12em; min-height: 40px; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, Menlo, monospace; font-size: 0.82em; }
 #input::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sheet { position: fixed; inset: 0; background: var(--bg); overflow-y: auto; z-index: 10;
   padding: env(safe-area-inset-top) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
@@ -203,6 +348,7 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
   <header id="top">
     <button id="b-sessions" class="icon" type="button" aria-label="Sessions">&#9776;</button>
     <div id="title-box"><div id="title">gt phone</div><div id="chips" class="chips"></div></div>
+    <button id="b-live" type="button" aria-label="GT Live" hidden>GT Live</button>
     <button id="b-settings" class="icon" type="button" aria-label="Settings">&#8943;</button>
   </header>
   <div id="conn" role="status"></div>
@@ -211,10 +357,17 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
   <div id="sessbar" role="tablist" aria-label="Live sessions" hidden></div>
   <div id="terminal" aria-label="Terminal sessions on your Mac" hidden></div>
   <div id="viewing" hidden></div>
+  <div id="find" role="search" hidden>
+    <input id="find-q" type="search" placeholder="Find" aria-label="Find in the conversation" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200">
+    <span id="find-n" aria-live="polite"></span>
+    <button id="find-prev" type="button" aria-label="Previous match">&#8593;</button>
+    <button id="find-next" type="button" aria-label="Next match">&#8595;</button>
+    <button id="find-close" type="button" aria-label="Close find">&#10005;</button>
+  </div>
   <main id="scroll">
     <div id="ptr" aria-hidden="true"></div>
-    <div id="log" role="log" aria-label="Conversation" aria-live="off"></div>
-    <div id="outbox"></div>
+    <div id="log" class="cl" data-theme="auto" role="log" aria-label="Conversation" aria-live="off"></div>
+    <div id="outbox" class="cl" data-theme="auto"></div>
     <div id="integrity" aria-label="gt integrity"></div>
     <div id="journal" aria-label="Command journal"></div>
     <div id="cards" aria-label="Approval requests"></div>
@@ -231,9 +384,17 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
     <div id="qa-answer" class="qa-answer"></div>
   </details>
   <div id="sugg" class="sugg" aria-label="Suggested prompts"></div>
+  <div id="tools" role="toolbar" aria-label="Input tools">
+    <button id="b-history" type="button">History</button>
+    <button id="b-commands" type="button">Commands</button>
+    <button id="b-find" type="button">Find</button>
+  </div>
   <div id="composer">
-    <textarea id="input" rows="1" maxlength="8000" aria-label="Message Claude" placeholder="Message Claude"></textarea>
-    <button id="send" class="primary" type="button" aria-label="Send">&#8593;</button>
+    <div id="pastes" aria-label="Pasted text" hidden></div>
+    <div id="pill">
+      <textarea id="input" rows="1" maxlength="8000" aria-label="Message Claude" placeholder="Message Claude"></textarea>
+      <button id="send" class="primary" type="button" aria-label="Send">&#8593;</button>
+    </div>
   </div>
   <div id="note" role="status"></div>
 </div>
@@ -362,6 +523,80 @@ async function confirmCode(rawK, pair, pub) {
 /* gtcon-copy:begin -- the gt console's own view levels, event words, activity line, mode and model chips
    (golden-thread/<version>/templates/ui/claude.html, GTCON), copied verbatim; tests/test_gt_phone_page.py checks */
 var GTCON = (function () {
+  function contextBar(p, tokens, points) {
+    var yellow = points ? points[0] : 50, red = points ? points[1] : 70;   // a person's own, else these
+    if (typeof p !== "number" || !isFinite(p)) { return null; }
+    p = Math.round(p);                              // the band follows the number shown
+    var n = Math.max(0, Math.min(10, Math.round(p / 10)));
+    var count = typeof tokens === "number" && isFinite(tokens) ? tokens : 0;
+    var tone = p >= red || count >= 280000 ? "alert" : p >= yellow || count >= 200000 ? "warn" : "calm";
+    return { t: "CONTEXT " + p + "% " + "\u2588".repeat(n) + "\u2591".repeat(10 - n) + (tone === "alert" ? " cut now" : ""),
+             tone: tone };
+  }
+  function ctxTone(st) { return (contextBar(st.context_pct, st.context_tokens, st.context_points) || {}).tone; }
+  var PASTE_COLLAPSE_LINES = 4, PASTE_COLLAPSE_CHARS = 1000, PASTE_MAX_CHIPS = 20;
+  var MESSAGE_MAX_CHARS = 32000;
+  function lineCount(t) { return String(t).split(/\r\n|\r|\n/).length; }
+  function shouldCollapse(t) { t = String(t || ""); return lineCount(t) > PASTE_COLLAPSE_LINES || t.length > PASTE_COLLAPSE_CHARS; }
+  function tooLong(n) {
+    return "A message to Claude is at most " + MESSAGE_MAX_CHARS.toLocaleString("en-US") + " characters; this one would be " +
+      Number(n).toLocaleString("en-US") + ". Send it in parts, or attach less.";
+  }
+  function chipLabel(id, text) { return "[Pasted text #" + id + " +" + lineCount(text) + " lines]"; }
+  function Pastes() {
+    var chips = [], next = 1;
+    function total() { return chips.reduce(function (n, c) { return n + c.text.length; }, 0); }
+    return {
+      add: function (text) {
+        text = String(text);
+        if (chips.length >= PASTE_MAX_CHIPS) { return { ok: false, error: "At most " + PASTE_MAX_CHIPS + " pasted texts in one message; send this one first." }; }
+        if (total() + text.length > MESSAGE_MAX_CHARS) { return { ok: false, error: tooLong(total() + text.length) + " That paste was not added." }; }
+        var c = { id: next, text: text, label: chipLabel(next, text), lines: lineCount(text) };
+        next += 1;
+        chips.push(c);
+        return { ok: true, id: c.id, label: c.label };
+      },
+      // keep only the chips whose label is still in the line (a chip edited away is forgotten)
+      prune: function (value) { chips = chips.filter(function (c) { return String(value).indexOf(c.label) >= 0; }); },
+      list: function () { return chips.map(function (c) { return { id: c.id, label: c.label, lines: c.lines, chars: c.text.length }; }); },
+      text: function (id) { var c = chips.filter(function (x) { return x.id === id; })[0]; return c ? c.text : null; },
+      remove: function (value, id) {
+        var c = chips.filter(function (x) { return x.id === id; })[0];
+        chips = chips.filter(function (x) { return x.id !== id; });
+        return c ? String(value).split(c.label).join("") : String(value);
+      },
+      // Backspace with the caret right after a chip deletes the whole chip -> {value, caret} or null
+      backspace: function (value, caret) {
+        value = String(value);
+        var before = value.slice(0, caret);
+        for (var i = 0; i < chips.length; i++) {
+          var c = chips[i];
+          if (before.length >= c.label.length && before.slice(-c.label.length) === c.label) {
+            chips.splice(i, 1);
+            return { value: before.slice(0, -c.label.length) + value.slice(caret), caret: caret - c.label.length };
+          }
+        }
+        return null;
+      },
+      expand: function (value) {
+        var out = String(value);
+        chips.forEach(function (c) { out = out.split(c.label).join(c.text); });
+        return out;
+      },
+      texts: function () { return chips.map(function (c) { return c.text; }); },
+      count: function () { return chips.length; },
+      clear: function () { chips = []; }
+    };
+  }
+  function findRanges(text, q) {
+    text = String(text || "").toLowerCase();
+    q = String(q || "").toLowerCase();
+    var out = [];
+    if (!q) { return out; }
+    var i = text.indexOf(q);
+    while (i >= 0 && out.length < 2000) { out.push([i, i + q.length]); i = text.indexOf(q, i + q.length); }
+    return out;
+  }
   var STATUS = { running: ["running", "\u25b6", "calm"], waiting: ["waiting for you", "\u23f8", "warn"], done: ["done", "\u2713", "ok"], error: ["error", "\u2717", "alert"] };
   var STATE_KEY = { idle: "done", ended: "done", running: "running", busy: "running", shell: "running", starting: "running",
                     waiting_approval: "waiting", waiting_on_terminal_prompt: "waiting", blocked: "waiting", error: "error" };
@@ -667,15 +902,15 @@ var GTCON = (function () {
   }
   function secsWords(s) {
     s = Math.max(0, Math.floor(s));
+    if (s >= 3600) { return Math.floor(s / 3600) + "h " + pad2(Math.floor(s % 3600 / 60)) + "m " + pad2(s % 60) + "s"; }
     return s < 60 ? s + "s" : Math.floor(s / 60) + "m " + pad2(s % 60) + "s";
   }
   var STILL_AFTER_S = 15;
-  function pctTone(p) { return p > 85 ? "alert" : p >= 60 ? "warn" : "calm"; }
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
   function statChips(st) {
     st = st || {};
     var out = [];
-    if (typeof st.context_pct === "number") { out.push({ k: "context", t: "context " + st.context_pct + "%", tone: pctTone(st.context_pct) }); }
+    if (typeof st.context_pct === "number") { out.push({ k: "context", t: "context " + st.context_pct + "%", tone: ctxTone(st) }); }
     if (typeof st.cache_pct === "number") { out.push({ k: "cache", t: "cache " + st.cache_pct + "%", tone: "" }); }
     if (typeof st.shells === "number" && st.shells > 0) { out.push({ k: "shells", t: plural(st.shells, "shell"), tone: "" }); }
     var a = (st.agents || []).length;
@@ -773,7 +1008,7 @@ var GTCON = (function () {
       return e.kind === "approval_request" && !done[d.request_id] && !(typeof d.expires_at === "number" && d.expires_at <= nowS);
     });
   }
-  return { STATUS: STATUS, STATE_KEY: STATE_KEY, statusOf: statusOf, stateLabel: stateLabel, LEVELS: LEVELS, SHOW_KEYS: SHOW_KEYS, TYPICAL_ON: TYPICAL_ON, plainLevel: plainLevel, LEVEL_SHOWS: LEVEL_SHOWS, CAT_TOGGLE: CAT_TOGGLE, viewFor: viewFor, narration: narration, STAMP_LINE: STAMP_LINE, stripStamp: stripStamp, plainMarks: plainMarks, visible: visible, mkey: mkey, MIN_SUMMARY_MAX: MIN_SUMMARY_MAX, minimalAnswer: minimalAnswer, plainAsk: plainAsk, PLAIN_NAME: PLAIN_NAME, projectFor: projectFor, simpleActivity: simpleActivity, LIMIT_WORDS: LIMIT_WORDS, FIGURES: FIGURES, plain: plain, describe: describe, simpleWords: simpleWords, stripTool: stripTool, approvalLabel: approvalLabel, SUMMARY_KEYS: SUMMARY_KEYS, approvalFull: approvalFull, approvalMore: approvalMore, CARD_GUARD_MS: CARD_GUARD_MS, cardStart: cardStart, cardReady: cardReady, pad2: pad2, clock: clock, mmssOf: mmssOf, tableRows: tableRows, baseName: baseName, firstWord: firstWord, toolVerb: toolVerb, turnEvents: turnEvents, activityOf: activityOf, secsWords: secsWords, STILL_AFTER_S: STILL_AFTER_S, pctTone: pctTone, plural: plural, statChips: statChips, MODE_ORDER: MODE_ORDER, MODE_LABEL: MODE_LABEL, MODE_LINE: MODE_LINE, modeLabel: modeLabel, isTimed: isTimed, modeChip: modeChip, modeRow: modeRow, modelWord: modelWord, CON_STATES: CON_STATES, SID_RE: SID_RE, sessionLabel: sessionLabel, whenWord: whenWord, historyRows: historyRows, openApprovals: openApprovals, TIMED: TIMED };
+  return { contextBar: contextBar, ctxTone: ctxTone, PASTE_COLLAPSE_LINES: PASTE_COLLAPSE_LINES, MESSAGE_MAX_CHARS: MESSAGE_MAX_CHARS, lineCount: lineCount, shouldCollapse: shouldCollapse, tooLong: tooLong, chipLabel: chipLabel, Pastes: Pastes, findRanges: findRanges, STATUS: STATUS, STATE_KEY: STATE_KEY, statusOf: statusOf, stateLabel: stateLabel, LEVELS: LEVELS, SHOW_KEYS: SHOW_KEYS, TYPICAL_ON: TYPICAL_ON, plainLevel: plainLevel, LEVEL_SHOWS: LEVEL_SHOWS, CAT_TOGGLE: CAT_TOGGLE, viewFor: viewFor, narration: narration, STAMP_LINE: STAMP_LINE, stripStamp: stripStamp, plainMarks: plainMarks, visible: visible, mkey: mkey, MIN_SUMMARY_MAX: MIN_SUMMARY_MAX, minimalAnswer: minimalAnswer, plainAsk: plainAsk, PLAIN_NAME: PLAIN_NAME, projectFor: projectFor, simpleActivity: simpleActivity, LIMIT_WORDS: LIMIT_WORDS, FIGURES: FIGURES, plain: plain, describe: describe, simpleWords: simpleWords, stripTool: stripTool, approvalLabel: approvalLabel, SUMMARY_KEYS: SUMMARY_KEYS, approvalFull: approvalFull, approvalMore: approvalMore, CARD_GUARD_MS: CARD_GUARD_MS, cardStart: cardStart, cardReady: cardReady, pad2: pad2, clock: clock, mmssOf: mmssOf, tableRows: tableRows, baseName: baseName, firstWord: firstWord, toolVerb: toolVerb, turnEvents: turnEvents, activityOf: activityOf, secsWords: secsWords, STILL_AFTER_S: STILL_AFTER_S, plural: plural, statChips: statChips, MODE_ORDER: MODE_ORDER, MODE_LABEL: MODE_LABEL, MODE_LINE: MODE_LINE, modeLabel: modeLabel, isTimed: isTimed, modeChip: modeChip, modeRow: modeRow, modelWord: modelWord, CON_STATES: CON_STATES, SID_RE: SID_RE, sessionLabel: sessionLabel, whenWord: whenWord, historyRows: historyRows, openApprovals: openApprovals, TIMED: TIMED };
 })();
 /* gtcon-copy:end */
 
@@ -782,17 +1017,70 @@ var PHONE = (function () {
   var MAX_PROMPT = 8000;                       // gt_phone_relay.MAX_PROMPT
   // Settings kept in this phone only (localStorage, one versioned record; anything invalid falls back to its default).
   var PREFS_VERSION = 1;
-  var PREF_ENUMS = { theme: ["auto", "light", "dark", "contrast"], density: ["comfortable", "compact"],
+  var PREF_ENUMS = { theme: ["auto", "dark", "light", "soft", "contrast"], density: ["compact", "normal", "roomy"],
                      level: ["mac", "minimal", "typical", "full", "everything"], card: ["mac", "allow", "deny"],
                      poll: ["auto", "3", "5", "10", "30"], suggTap: ["fill", "send"], motion: ["auto", "reduce"] };
   var PREF_BOOLS = ["plain", "activity", "modelChip", "ctxChip", "stamps", "phoneTag", "ended", "sugg", "enterSends",
-                    "autoscroll", "haptics", "sound", "awake", "confirmStop"];
+                    "autoscroll", "haptics", "sound", "awake", "confirmStop", "hl", "wrap", "macLook"];
+  // ---- the look shared with gt-console: its names (gt_ui_look.SHARED_KEYS). `ts` is this record's `stamps`.
+  var TINTS = ["fg", "bg", "dim", "link", "user", "need", "panel", "line", "code", "ts", "add", "del", "sel", "hit", "msg", "ans", "think", "tool", "sys", "err", "note", "done"];
+  var LISTS = ["bad", "warn", "good", "4", "5", "6", "7", "8", "9", "10"];
+  var LINE_HEIGHTS = [1.2, 1.35, 1.5, 1.7];
+  var LOOK_KEYS = ["theme", "hl", "ts", "lh", "wrap"].concat(TINTS.map(function (i) { return "tint_" + i; }),
+    LISTS.map(function (i) { return "words_" + i; }), LISTS.map(function (i) { return "color_" + i; }));
+  function lookKey(k) { return k === "ts" ? "stamps" : k; }
+  function words(text) {                            // the renderer's grammar (claude-md.js hotGroup), the Mac's too
+    var list = String(text).split(",").map(function (w) { return w.trim().replace(/\s+/g, " "); })
+      .filter(function (w) { return /^[A-Za-z0-9]([A-Za-z0-9' -]{0,38}[A-Za-z0-9])?$/.test(w); }).slice(0, 100);
+    while (list.join(", ").length > 600) { list.pop(); }
+    return list.join(", ");
+  }
+  // -> the value as taken, or undefined: not a shared key, or not a value of it
+  function lookValue(k, v) {
+    if (LOOK_KEYS.indexOf(k) < 0) { return undefined; }
+    if (k === "theme") { return PREF_ENUMS.theme.indexOf(v) >= 0 ? v : undefined; }
+    if (k === "hl" || k === "ts" || k === "wrap") { return typeof v === "boolean" ? v : undefined; }
+    if (k === "lh") { return LINE_HEIGHTS.indexOf(v) >= 0 ? v : undefined; }
+    if (typeof v !== "string") { return undefined; }
+    if (k.indexOf("words_") === 0) { return words(v); }
+    return v === "" || (v.length === 7 && /^#[0-9a-f]{6}$/.test(v)) ? v : undefined;
+  }
+  function lookDefault(k) { return k === "theme" ? "auto" : k === "lh" ? 1.35 : k === "ts" ? false : k === "hl" || k === "wrap" ? true : ""; }
+  // The feed's block -> a snapshot of the Mac's look, or null when it is not one.
+  function lookSnapshot(b) {
+    if (!b || b.cap !== 1 || typeof b.gen !== "string" || !/^[0-9a-f]{16}$/.test(b.gen) || !(b.rev >= 0 && b.rev % 1 === 0) ||
+        !b.shared || typeof b.shared !== "object") { return null; }
+    var shared = {};
+    LOOK_KEYS.forEach(function (k) { var v = lookValue(k, b.shared[k]); shared[k] = v === undefined ? lookDefault(k) : v; });
+    return { gen: b.gen, rev: b.rev, shared: shared };
+  }
+  // What the page draws: its own record, with the Mac's shared keys (and the changes on their way) over it.
+  function lookApply(own, snap, pend) {
+    var out = Object.assign({}, own);
+    if (snap) {
+      LOOK_KEYS.forEach(function (k) {
+        out[lookKey(k)] = pend && Object.prototype.hasOwnProperty.call(pend, k) ? pend[k].v : snap.shared[k];
+      });
+    }
+    return out;
+  }
+  // WCAG contrast of two #rrggbb colours: only ever used to warn
+  function contrast(a, b) {
+    function lum(h) {
+      var c = [1, 3, 5].map(function (i) { var x = parseInt(h.slice(i, i + 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    }
+    var x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  }
   var SIZES = [14, 15, 16, 17, 18, 20, 22];
   function prefsDefaults() {
-    return { v: PREFS_VERSION, theme: "auto", size: 17, density: "comfortable", level: "mac", card: "mac", poll: "auto",
+    var d = { v: PREFS_VERSION, theme: "auto", size: 17, density: "normal", level: "mac", card: "mac", poll: "auto",
              suggTap: "fill", motion: "auto", plain: true, activity: true, modelChip: true, ctxChip: true, stamps: false,
              phoneTag: true, ended: true, sugg: true, enterSends: false, autoscroll: true, haptics: true, sound: false,
-             awake: false, confirmStop: true };
+             awake: false, confirmStop: true, hl: true, wrap: true, macLook: true, lh: 1.35 };
+    LOOK_KEYS.forEach(function (k) { if (k.indexOf("_") > 0) { d[k] = ""; } });
+    return d;
   }
   function cleanPrefs(raw) {
     var d = prefsDefaults();
@@ -800,6 +1088,9 @@ var PHONE = (function () {
     Object.keys(PREF_ENUMS).forEach(function (k) { if (PREF_ENUMS[k].indexOf(raw[k]) >= 0) { d[k] = raw[k]; } });
     PREF_BOOLS.forEach(function (k) { if (typeof raw[k] === "boolean") { d[k] = raw[k]; } });
     if (SIZES.indexOf(raw.size) >= 0) { d.size = raw.size; }
+    if (LINE_HEIGHTS.indexOf(raw.lh) >= 0) { d.lh = raw.lh; }
+    if (raw.density === "comfortable") { d.density = "normal"; }        // the old name, now the console's
+    LOOK_KEYS.forEach(function (k) { if (k.indexOf("_") > 0 && lookValue(k, raw[k]) !== undefined) { d[k] = lookValue(k, raw[k]); } });
     return d;
   }
   // The view level in effect: this phone's choice, or the Mac's ui_session_view ("mac").
@@ -940,7 +1231,7 @@ var PHONE = (function () {
     var narr = GTCON.narration(list), marks = GTCON.plainMarks(list, !!o.open), plainLv = GTCON.plainLevel(view.level), out = [];
     list.forEach(function (e) {
       if (!GTCON.visible(e, view, narr, marks)) { return; }
-      var d = e.data || {}, key = GTCON.mkey(e) || "s" + e.seq, r = { key: key, kind: e.kind, ts: typeof e.ts === "string" ? e.ts : "" };
+      var d = e.data || {}, key = GTCON.mkey(e) || "s" + e.seq, r = { key: key, kind: e.kind, ts: typeof e.ts === "string" ? e.ts : "", ev: e };
       if (e.kind === "user") {
         r.who = "You"; r.text = String(d.text || ""); r.source = d.source === "phone" ? "phone" : "";
       } else if (e.kind === "assistant_text") {
@@ -1000,7 +1291,8 @@ var PHONE = (function () {
              why: allow ? "" : tooLong ? TOO_LONG : String(c.why || "answered at the Mac"),
              primary: allow ? GTCON.cardStart(prefs.card === "mac" ? "auto" : prefs.card, settings && settings.card_default) : "deny" };
   }
-  // The chips under the title: model, mode, context (and the weekly reading when the Mac has one). Never a figure.
+  // The chips under the title: model, mode, the console's status strip (context, cache, shells, agents) and the weekly
+  // reading when the Mac has one. Never a figure.
   function chips(st, prefs, nowS) {
     var s = (st && st.session) || null, out = [];
     if (!s) { return out; }
@@ -1008,9 +1300,12 @@ var PHONE = (function () {
     var mc = GTCON.modeChip(s.mode_state || { mode: s.mode }, nowS);
     out.push({ k: "mode", t: mc.t, tone: mc.tone });
     if (prefs.ctxChip) {
-      GTCON.statChips(s.stats || {}).forEach(function (c) { if (c.k === "context") { out.push(c); } });
+      // the feed counts agents; the console's chips take a list: only its length is read
+      var stats = Object.assign({}, s.stats || {}), n = stats.agents;
+      if (typeof n === "number") { stats.agents = { length: n > 0 ? Math.min(Math.floor(n), 999) : 0 }; }
+      GTCON.statChips(stats).forEach(function (c) { out.push(c); });
       var u = st.usage || {};
-      if (u.available && typeof u.weekly_pct === "number") { out.push({ k: "weekly", t: "weekly " + u.weekly_pct + "%", tone: GTCON.pctTone(u.weekly_pct) === "calm" ? "" : GTCON.pctTone(u.weekly_pct) }); }
+      if (u.available && typeof u.weekly_pct === "number") { out.push({ k: "weekly", t: "weekly " + u.weekly_pct + "%", tone: u.weekly_pct >= 70 ? "alert" : u.weekly_pct >= 50 ? "warn" : "" }); }
     }
     return out;
   }
@@ -1028,7 +1323,7 @@ var PHONE = (function () {
   // What each scope lets this phone send (gt_phone_relay.SCOPES): the Mac checks again, this only shows early.
   var SCOPE_TYPES = { watch: ["hello", "view", "focus", "push"],
                       approve: ["approve", "deny", "answer", "stop", "interrupt", "accept_audit_cut", "window_close", "integrity_restore"],
-                      approve_effects: ["access_decide"], grant_watch: ["follow"], dispatch: ["prompt", "setting", "start", "engine", "engine_run", "note", "quickask"] };
+                      approve_effects: ["access_decide"], grant_watch: ["follow"], live: [], look: ["look_set"], dispatch: ["prompt", "setting", "start", "engine", "engine_run", "note", "quickask"] };
   // May a phone paired with `scopes` send `type`? Unknown scopes (an older feed): yes, the Mac decides.
   function scopeAllows(scopes, type) {
     if (!Array.isArray(scopes)) { return true; }
@@ -1183,7 +1478,120 @@ var PHONE = (function () {
     hits = cmds.filter(function (x) { return x.c.split(":")[1] === m[1]; });
     return hits.length === 1 ? hits[0].c + s.slice(m[0].length) : text;
   }
-  return { MAX_PROMPT: MAX_PROMPT, PREFS_VERSION: PREFS_VERSION, cmdList: cmdList, cmdMatches: cmdMatches, canonical: canonical, PREF_ENUMS: PREF_ENUMS, PREF_BOOLS: PREF_BOOLS, SIZES: SIZES,
+  // What was sent before, oldest first: the prompts in the Mac's feed, then the ones typed on this page. Memory only.
+  var HISTORY_MAX = 50;
+  function historyList(events, typed) {
+    var out = [];
+    function add(t) {
+      t = String(t || "").trim();
+      if (!t || t.length > MAX_PROMPT) { return; }
+      var at = out.indexOf(t);
+      if (at >= 0) { out.splice(at, 1); }
+      out.push(t);
+    }
+    (events || []).forEach(function (e) { if (e && e.kind === "user" && e.cat !== "system" && e.data) { add(e.data.text); } });
+    (typed || []).forEach(add);
+    return out.slice(-HISTORY_MAX);
+  }
+  // The command list: every command whose name or description holds the words typed.
+  function cmdFilter(cmds, q) {
+    var s = String(q || "").trim().toLowerCase();
+    return cmds.filter(function (x) { return !s || (x.c + " " + x.d).toLowerCase().indexOf(s) >= 0; });
+  }
+  // A long paste about to go in the box: "" when it fits a prompt, else why not (the console's own chips allow more).
+  function pasteWhy(expandedNow, text) {
+    var n = String(expandedNow || "").length + String(text || "").length;
+    return n > MAX_PROMPT ? "a prompt from the phone is at most " + MAX_PROMPT + " characters (with this paste it would be " + n + "): not added" : "";
+  }
+  // The box as it may be kept in this phone: what was pasted is never stored, so its chip labels go too.
+  function draftText(value, labels) {
+    var out = String(value || "");
+    (labels || []).forEach(function (l) { out = out.split(l).join(""); });
+    return out;
+  }
+  // ---- GT Live: phone/out/<pair>/live.json. The Mac cleans and checks it; the page still draws nothing that is not
+  // exactly this shape (gt_live_gate's). Lengths are counted in characters, as the Mac counts them.
+  var LIVE_ID = /^t-[0-9a-f]{16}$/, LIVE_SLUG = /^[a-z0-9][a-z0-9._-]{0,63}$/, LIVE_CLOCK = /^([0-9]{2}:[0-9]{2})?$/;
+  var LIVE_STRINGS = { name: 60, status: 20, how: 60, folder: 120, prompt: 140, model: 40 };
+  var LIVE_KEYS = ["actions", "cut", "folder", "how", "id", "last_at", "model", "name", "project", "prompt", "rows", "state", "status"];
+  var LIVE_AHEAD_S = 120;
+  function isObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+  function keysAre(v, names) { return Object.keys(v).sort().join(",") === names.slice().sort().join(","); }
+  function str(v, cap) { return typeof v === "string" && (v.length <= cap || (v.length <= 2 * cap && Array.from(v).length <= cap)); }
+  function whole(v, top) { return typeof v === "number" && v % 1 === 0 && v >= 0 && v <= top; }
+  function liveRow(r) {
+    if (!Array.isArray(r) || r.length < 3 || r.length > 4) { return false; }
+    var who = r[0], x = r[3];
+    if (["you", "said", "ran", "asked", "from"].indexOf(who) < 0 || !str(r[1], 6000) || typeof r[2] !== "string" || !LIVE_CLOCK.test(r[2])) { return false; }
+    if (who === "asked") {
+      return r.length === 4 && isObj(x) && keysAre(x, ["options", "got"]) && Array.isArray(x.options) && x.options.length <= 4 &&
+        x.options.every(function (o) { return str(o, 80); }) && str(x.got, 200);
+    }
+    return r.length === 3 || (who === "you" && x === "while") || (who === "ran" && x === "failed");
+  }
+  function liveSession(s) {
+    if (!isObj(s) || typeof s.id !== "string" || !LIVE_ID.test(s.id) || typeof s.state !== "string") { return false; }
+    if (s.state === "locked" || s.state === "unknown" || s.state === "withheld") { return keysAre(s, ["id", "state"]); }
+    if (s.state !== "ok" && s.state !== "omitted") { return true; }          // a newer Mac: nothing of it is drawn
+    return keysAre(s, LIVE_KEYS) && Object.keys(LIVE_STRINGS).every(function (k) { return str(s[k], LIVE_STRINGS[k]); }) &&
+      (s.project === null || (typeof s.project === "string" && LIVE_SLUG.test(s.project))) &&
+      (s.last_at === null || whole(s.last_at, Number.MAX_SAFE_INTEGER)) && whole(s.actions, 1000000) && whole(s.cut, 100000) &&
+      Array.isArray(s.rows) && s.rows.length <= (s.state === "omitted" ? 0 : 36) && s.rows.every(liveRow);
+  }
+  // -> "" when this file may be drawn now, else why not. `high`: the highest rev this phone has accepted.
+  function liveCheck(d, nowS, high) {
+    if (!isObj(d) || d.v !== 1 || !whole(d.rev, Number.MAX_SAFE_INTEGER) || d.rev < 1 || !whole(d.at, Number.MAX_SAFE_INTEGER) ||
+        d.exp !== d.at + 300) { return "shape"; }
+    if (d.live === "off") {
+      if (!keysAre(d, ["v", "rev", "at", "exp", "live", "why"]) || !str(d.why, 40)) { return "shape"; }
+    } else if (d.live !== "ok" || !keysAre(d, ["v", "rev", "at", "exp", "live", "sessions"]) || !Array.isArray(d.sessions) ||
+               d.sessions.length > 20 || !d.sessions.every(liveSession) ||
+               new Set(d.sessions.map(function (s) { return s.id; })).size !== d.sessions.length) { return "shape"; }
+    if (d.rev < (high || 0)) { return "old"; }
+    if (d.at > nowS + LIVE_AHEAD_S) { return "ahead"; }
+    if (nowS > d.exp) { return "expired"; }
+    return "";
+  }
+  var LIVE_REFUSED = { shape: "The Mac's GT Live file has a shape this page does not know: nothing of it is shown.",
+                       old: "An older GT Live file was refused: waiting for a newer one.",
+                       ahead: "This phone's clock and the Mac's differ by more than 2 minutes: nothing is shown.",
+                       expired: "The GT Live copy expired: waiting for the Mac." };
+  var LIVE_OFF = { setting: "GT Live is off at the Mac (phone_live and phone_terminal_sessions).",
+                   scope: "This phone was paired without the live right.", expired: "This phone's pairing expired.",
+                   held: "gt is held at the Mac.", bridge: "This Mac's bridge is locked.",
+                   unavailable: "The Mac's relay cannot build GT Live: start it from the current gt console.",
+                   idle: "The Mac stopped sending while this page was away; it starts again shortly.",
+                   locks: "The Mac could not read its project locks, so nothing is sent.", input: "The Mac could not build GT Live.",
+                   scanner: "The Mac's secret scan could not run, so nothing is sent.", shape: "The Mac could not build GT Live.",
+                   size: "Too large to send.", timeout: "The Mac took too long to build GT Live.", overflow: "Too large to send.",
+                   failed: "The Mac could not build GT Live.", withheld: "The Mac's secret scan refused it, so nothing is sent." };
+  function liveOffWords(code) { return Object.prototype.hasOwnProperty.call(LIVE_OFF, code) ? LIVE_OFF[code] : "GT Live is not being sent."; }
+  var LIVE_STATE = { locked: "Its project is locked.", unknown: "It could not be read at the Mac.",
+                     withheld: "Withheld: the Mac's secret scan refused it.", omitted: "Every row was cut for size." };
+  function liveStateWords(state) { return Object.prototype.hasOwnProperty.call(LIVE_STATE, state) ? LIVE_STATE[state] : "Not shown."; }
+  function liveStatusWord(status) { return status === "busy" ? "working" : status === "unknown" ? "" : String(status || ""); }
+  // Rows as GT Live groups them (active.html talk()): your message opens a group; the last answer of a group is its answer.
+  function liveGroups(rows) {
+    var groups = [], cur = null;
+    (rows || []).forEach(function (e) {
+      if (e[0] === "you" && e[3] !== "while") {
+        if (!cur || cur.items.length) { cur = { asks: [], items: [] }; groups.push(cur); }
+        cur.asks.push(e);
+        return;
+      }
+      if (!cur) { cur = { asks: [], items: [] }; groups.push(cur); }
+      cur.items.push(e);
+    });
+    groups.forEach(function (g) {
+      g.answer = null;
+      g.items.forEach(function (e) { if (e[0] === "said") { g.answer = e; } });
+    });
+    return groups;
+  }
+  return { TINTS: TINTS, LISTS: LISTS, LINE_HEIGHTS: LINE_HEIGHTS, LOOK_KEYS: LOOK_KEYS, lookKey: lookKey, lookValue: lookValue,
+           lookDefault: lookDefault, lookSnapshot: lookSnapshot, lookApply: lookApply, contrast: contrast, liveCheck: liveCheck, LIVE_REFUSED: LIVE_REFUSED, liveOffWords: liveOffWords, liveStateWords: liveStateWords,
+           liveStatusWord: liveStatusWord, liveGroups: liveGroups, historyList: historyList, cmdFilter: cmdFilter, pasteWhy: pasteWhy, draftText: draftText,
+           MAX_PROMPT: MAX_PROMPT, PREFS_VERSION: PREFS_VERSION, cmdList: cmdList, cmdMatches: cmdMatches, canonical: canonical, PREF_ENUMS: PREF_ENUMS, PREF_BOOLS: PREF_BOOLS, SIZES: SIZES,
            prefsDefaults: prefsDefaults, cleanPrefs: cleanPrefs, levelOf: levelOf, pollMs: pollMs, rateWait: rateWait, ago: ago,
            feedOk: feedOk, safeHref: safeHref, inline: inline, blocks: blocks, rows: rows, activity: activity, card: card,
            chips: chips, sessions: sessions, composerWhy: composerWhy, promptCheck: promptCheck, ackWords: ackWords,
@@ -1228,6 +1636,10 @@ let viewCache = {}, retryQ = [];      // the views held per session (a cursor); 
 let sent = {}, outbox = [], etag = "", rate = { left: null, waitUntil: 0 }, timer = null, lastHello = 0, lastChange = Date.now();
 let rowsSeen = {}, ansOpen = {}, cardsShown = {}, cardLocked = {}, cardPicks = {}, wake = null, turnWas = "", sheetOpen = "";
 let reveal = {}, revealTimer = null;
+// Input features, all in this page's memory only: what was typed here, long pastes, the find in the conversation.
+let typed = [], histAt = -1, histDraft = "";
+const pastes = GTCON.Pastes();
+let find = { open: false, at: -1, rows: [] };
 let pendingFocus = "";                 // the first 8 characters of a session this phone just started: focus it once it is live
 let journalSent = "";                // "count:head" of an accept_audit_cut sent and not yet answered
 let restoreSent = "", restoreAnswer = "";   // the trip id of an integrity_restore sent and not yet answered; the last answer
@@ -1273,15 +1685,113 @@ function announce(text) { say("announce", ""); setTimeout(() => say("announce", 
 function loadPrefs() {
   let raw = null;
   try { raw = JSON.parse(store.get("prefs") || "null"); } catch (e) { raw = null; }
-  prefs = PHONE.cleanPrefs(raw);
+  own = PHONE.cleanPrefs(raw);
+  prefs = PHONE.lookApply(own, null, null);
 }
-function savePrefs() { store.set("prefs", JSON.stringify(prefs)); }
+function savePrefs() { store.set("prefs", JSON.stringify(own)); }
+// ---- the look shared with the Mac. `own` is this phone's record (stored); `prefs` is what the page draws. The Mac's
+// copy and the changes on their way to it are memory only.
+let own = PHONE.prefsDefaults(), lookMac = null, lookState = "none", lookPend = {}, lookFlight = null, lookTimer = null, lookN = 0;
+function lookForget() { lookMac = null; lookState = "none"; lookPend = {}; lookFlight = null; clearTimeout(lookTimer); lookTimer = null; }
+const lookUsed = () => own.macLook && lookState === "ok";
+// "none": not paired with the look right (or no feed yet); "off": the Mac cannot serve it; "ok": a copy is here
+function lookRead() {
+  const sc = last && last.client && last.client.scopes, block = last && last.look;
+  if (!cfg || !Array.isArray(sc) || sc.indexOf("look") < 0 || !block) { lookForget(); return; }
+  const snap = PHONE.lookSnapshot(block);
+  if (!snap) { lookForget(); lookState = "off"; return; }
+  if (!lookMac || snap.gen !== lookMac.gen || snap.rev >= lookMac.rev) lookMac = snap;
+  lookState = "ok";
+  if (lookFlight && Date.now() - lookFlight.at > REQUEST_LIFE_S * 1000) lookDone(null);      // never sent again
+}
+// The settings sheet shows the look's values: when the Mac's copy moves while it is open, it is drawn again.
+let lookDrawn = "";
+const lookSig = () => JSON.stringify([lookState, lookMac && lookMac.gen, lookMac && lookMac.rev]);
+function lookSheet() { if (sheetOpen === "settings" && lookSig() !== lookDrawn) openSettings(true); }
+function lookCompose() {
+  prefs = PHONE.lookApply(own, lookUsed() ? lookMac : null, lookPend);
+  applyPrefs();
+}
+function lookSyncPrefs() { lookRead(); lookCompose(); }
+// A control changed a shared key. With the Mac's look in use it goes to the Mac; else it is this phone's own.
+function lookChange(key, value) {
+  const v = PHONE.lookValue(key, value);
+  if (v === undefined) { say("note", "Not a value this setting takes: not changed."); return; }
+  if (!own.macLook || lookState === "none") { own[PHONE.lookKey(key)] = v; own = PHONE.cleanPrefs(own); savePrefs(); return; }
+  if (!lookMac) { say("note", "The Mac's look is not available: not changed."); return; }
+  lookN += 1;
+  lookPend[key] = { v: v, gen: lookMac.gen, base: lookMac.rev, n: lookN };       // the revision the person saw
+  lookLater();
+}
+function lookLater() { if (lookTimer === null) lookTimer = setTimeout(lookFlush, 250); }
+async function lookFlush() {
+  lookTimer = null;
+  const keys = Object.keys(lookPend);
+  if (lookFlight || !keys.length || !lookUsed()) return;
+  const first = lookPend[keys[0]], set = {}, ns = {};
+  keys.forEach(k => { const p = lookPend[k]; if (p.gen === first.gen && p.base === first.base) { set[k] = p.v; ns[k] = p.n; } });
+  const flight = lookFlight = { id: null, at: Date.now(), ns: ns };
+  const id = await act("look_set", { gen: first.gen, base: first.base, set: set }, null);
+  if (lookFlight !== flight) return;
+  if (id) flight.id = id; else { lookDone(null); lookCompose(); }
+}
+// The Mac answered (or never will): what was sent is no longer pending. A key changed again meanwhile keeps its new
+// value, on top of the revision our own write made when the answer says so.
+function lookDone(receipt) {
+  const f = lookFlight; lookFlight = null;
+  if (!f) return;
+  const ours = receipt ? (receipt.applied || []).concat(receipt.unchanged || []) : [];
+  Object.keys(lookPend).forEach(k => {
+    if (f.ns[k] === lookPend[k].n) delete lookPend[k];
+    else if (k in f.ns && ours.indexOf(k) >= 0) lookPend[k].base = receipt.rev;
+  });
+  if (Object.keys(lookPend).length) lookLater();
+}
+function lookAck(a) {
+  let r = a.look;
+  if (!r) { try { r = JSON.parse(a.message); } catch (e) { r = null; } }
+  if (!r || !Array.isArray(r.applied)) r = null;
+  if (lookFlight && lookFlight.id === a.id) lookDone(a.ok ? r : null);
+  if (!a.ok) say("note", "The look was not changed at the Mac: " + String(a.message || "refused"));
+  else if (r && (r.stale || []).length) say("note", "Changed at the Mac meanwhile: the Mac's value is kept.");
+  if (!a.ok || (r && (r.stale || []).length)) lookDrawn = "";            // the sheet shows what was not taken
+  lookCompose();
+}
+// Colours go in through custom properties on the conversation and the bars around it, never on the page's root.
+const LOOK_VARS = { fg: [["--c-fg"], ["--fg"]], bg: [["--c-bg"], ["--bg"]], dim: [["--c-dim"], ["--muted"]], link: [["--gt-link"], []],
+  user: [["--c-user"], []], need: [["--c-need"], []], panel: [["--c-panel"], ["--card"]], line: [["--c-line", "--c-edge"], ["--line"]],
+  code: [["--gt-code"], []], ts: [["--gt-ts"], []], add: [["--c-add"], []], del: [["--c-del"], []], sel: [["--c-sel"], []],
+  hit: [["--c-hit"], []], msg: [["--c-msg"], []],
+  ans: [["--c-ans"], []], think: [["--c-think"], []], tool: [["--c-tool"], []], sys: [["--c-sys"], []],
+  err: [["--c-err"], []], note: [["--c-note"], []], done: [["--c-done"], []] };
+const LOOK_BARS = ["top", "sessbar", "find", "sugg", "tools", "composer"];
+function paintLook(node, conversation) {
+  const on = [], put = (name, v) => { if (v) node.style.setProperty(name, v); else node.style.removeProperty(name); };
+  PHONE.TINTS.forEach(id => {
+    const v = PHONE.lookValue("tint_" + id, prefs["tint_" + id]) || "";
+    LOOK_VARS[id][conversation ? 0 : 1].forEach(name => put(name, v));
+    if (v && LOOK_VARS[id][conversation ? 0 : 1].length) on.push(id);
+  });
+  if (on.length) node.setAttribute("data-tint", on.join(" ")); else if (node.getAttribute("data-tint")) node.setAttribute("data-tint", "");
+  if (!conversation) return;
+  const mix = (v, n) => v ? "color-mix(in srgb, " + v + " " + n + "%, transparent)" : "";
+  const tint = id => PHONE.lookValue("tint_" + id, prefs["tint_" + id]) || "", need = tint("need");
+  put("--c-add-bg", mix(tint("add"), 14)); put("--c-del-bg", mix(tint("del"), 14));
+  put("--c-need-item", need ? "color-mix(in srgb, " + need + " 45%, var(--c-fg))" : "");
+  PHONE.LISTS.forEach(id => put("--c-h" + id, PHONE.lookValue("color_" + id, prefs["color_" + id]) || ""));
+  put("--c-lh", String(prefs.lh));
+  node.setAttribute("data-wrap", prefs.wrap ? "on" : "off");
+  if (!prefs.hl) node.setAttribute("data-nohl", "1"); else if (node.getAttribute("data-nohl")) node.removeAttribute("data-nohl");
+}
+const markSig = () => JSON.stringify([prefs.hl, PHONE.LISTS.map(id => prefs["words_" + id])]);
 function applyPrefs() {
   const root = document.documentElement;
   root.setAttribute("data-theme", prefs.theme);
   root.setAttribute("data-density", prefs.density);
   root.setAttribute("data-motion", prefs.motion);
   root.style.setProperty("--fs", prefs.size + "px");
+  paintLook($("log"), true); paintLook($("outbox"), true);
+  LOOK_BARS.forEach(id => paintLook($(id), false));
 }
 
 // ---- GitHub (the token stays in this browser; requests omit credentials and referrer)
@@ -1299,7 +1809,8 @@ async function gh(method, path, body, extra) {
                     "X-GitHub-Api-Version": "2022-11-28" };
   if (extra && extra.etag) headers["If-None-Match"] = extra.etag;
   const r = await fetch(url, { method: method, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
-                               headers: headers, body: body ? JSON.stringify(body) : undefined });
+                               headers: headers, body: body ? JSON.stringify(body) : undefined,
+                               signal: extra && extra.signal });
   const h = rateHeaders(r);
   if (h.remaining !== null && h.remaining !== undefined) rate.left = Number(h.remaining);
   const wait = PHONE.rateWait(r.status, h, Date.now());
@@ -1417,7 +1928,7 @@ async function act(type, fields, btn, extra) {
   if (btn) btn.disabled = true;
   try {
     const id = await send(type, fields, extra);
-    if (type !== "hello") { if (type !== "prompt") say("note", PHONE.ackWords(type, { ok: true }).replace(": done", ": sent, waiting for the Mac")); kick(1500); }
+    if (type !== "hello") { if (type !== "prompt" && type !== "look_set") say("note", PHONE.ackWords(type, { ok: true }).replace(": done", ": sent, waiting for the Mac")); kick(1500); }
     return id;
   }
   catch (e) { say("note", e.message); if (btn) btn.disabled = false; return null; }
@@ -1438,7 +1949,7 @@ async function poll() {
     const st = JSON.parse(dec.decode(await unseal(K, "m2p", cfg.pair, outPath(), raw)));
     if (!PHONE.feedOk(st)) throw new Error("the Mac's feed has a shape this page does not know");
     if (st.expired === true) {                                // one sealed notice, then no feed (D2 P5)
-      clearTimeout(timer); show("unpaired");
+      clearTimeout(timer); if (live.open) closeSheet(); show("unpaired");
       say("unpaired-why", "This phone's pairing expired. At the Mac: gt_phone_relay.py renew " + cfg.pair + " (Touch ID), then reload.");
       return;
     }
@@ -1469,7 +1980,7 @@ function askView(sid) { const h = viewCache[sid]; act("view", { session: sid, af
 async function tick() {
   clearTimeout(timer);
   if (retryQ.length) await flushRetries();
-  if (!document.hidden) { await poll(); hello(false); }
+  if (!document.hidden) { await poll(); await liveRead(); hello(false); }
   const s = last && last.session;
   timer = setTimeout(tick, PHONE.pollMs({ hidden: document.hidden, pref: prefs.poll, busy: s && s.state !== "idle" && s.state !== "ended",
                                           card: !!(last && last.pending && last.pending.length), quietMs: Date.now() - lastChange,
@@ -1477,9 +1988,68 @@ async function tick() {
 }
 
 // ---- rendering
+const GTHOT = (function () {
+/* hot-words:begin */
+  var HOT_IDS = ["bad", "warn", "good", "4", "5", "6", "7", "8", "9", "10"];       // the first list with a word wins
+  var HOT_WORDS = { bad: "failed, failure, failures, error, errors, blocked, refused, cannot, can't",
+                    warn: "not yet, not, never, no longer, missing, overdue, unverified, undecided",
+                    good: "passed, passes, fixed, done, committed, installed" };
+  var HOT_FIGURES = [
+    "(\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2})?)?)",                    // 1 a date, with a time when given
+    "(\\d{1,2}:\\d{2}(?::\\d{2})?(?: ?(?:AM|PM|CT|CST|UTC))?)",                         // 2 a time
+    "(v?\\d+(?:\\.\\d+){1,3})",                                                         // 3 a version or a decimal
+    "([$\\u20ac\\u00a3]\\s?\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?[kKmMbB]?)",                                       // 4 an amount
+    "(\\d(?:[\\d,]*\\d)?(?: ?(?:%|ms|KB|MB|GB|MiB|GiB|k))?)"                                      // 5 a number, with a unit that belongs to it
+  ];
+  function hotGroup(list) {                       // "a, not yet" -> one group, longest first; no words: never matches
+    var words = String(list).split(",").map(function (w) { return w.trim().replace(/\s+/g, " "); })
+      .filter(function (w) { return /^[A-Za-z0-9]([A-Za-z0-9' -]{0,38}[A-Za-z0-9])?$/.test(w); }).slice(0, 100);
+    words.sort(function (x, y) { return y.length - x.length; });
+    return words.length ? "(\\b(?:" + words.join("|") + ")\\b)" : "((?!))";
+  }
+  function hotBuild(own) {                        // own[i] = the person's list for HOT_IDS[i]; "" = the built-in one
+    return new RegExp(HOT_FIGURES.concat(HOT_IDS.map(function (id, i) { return hotGroup(own[i] || HOT_WORDS[id] || ""); })).join("|"), "gi");
+  }
+  var HOT_RE = hotBuild([]);
+  function mdWordLists(own) {                     // -> true when what is marked changed
+    var next = hotBuild(own || []);
+    var changed = next.source !== HOT_RE.source;
+    HOT_RE = next;
+    return changed;
+  }
+  function mdHot(text) {                          // -> [{k: "fig" | a HOT_IDS id | "", v}] covering the whole text, in order
+    var t = String(text == null ? "" : text), out = [], last = 0, m;
+    HOT_RE.lastIndex = 0;
+    while ((m = HOT_RE.exec(t))) {
+      var li = 0, at = m.index, end = at + m[0].length;
+      while (li < HOT_IDS.length && !m[6 + li]) { li += 1; }
+      var kind = HOT_IDS[li] || "fig";
+      if (kind === "good" && /\b(?:not|never|no|not yet)\s+$/i.test(t.slice(0, at))) { continue; }   // "not installed" is no good news
+      if (kind === "fig") {
+        var before = at > 0 ? t.charAt(at - 1) : "", after = end < t.length ? t.charAt(end) : "";
+        if (/[A-Za-z0-9_.\/-]/.test(before) || /[A-Za-z_]/.test(after) || (m[5] && /[-]/.test(after))) { continue; }   // part of a name
+      }
+      if (at > last) { out.push({ k: "", v: t.slice(last, at) }); }
+      out.push({ k: kind, v: m[0] });
+      last = end;
+    }
+    if (last < t.length) { out.push({ k: "", v: t.slice(last) }); }
+    return out;
+  }
+  /* hot-words:end */
+  return { lists: mdWordLists, hot: mdHot };
+})();
+// verification words and figures as spans of fixed classes around text nodes; nothing else is made from the words
+function hotInto(parent, text) {
+  if (!prefs.hl) { parent.appendChild(document.createTextNode(text)); return; }
+  GTHOT.lists(PHONE.LISTS.map(id => prefs["words_" + id] || ""));
+  GTHOT.hot(text).forEach(x => parent.appendChild(x.k
+    ? el("span", x.k === "fig" ? "cl-num" : x.k === "warn" ? "cl-warn" : "cl-h" + x.k, x.v)
+    : document.createTextNode(x.v)));
+}
 function renderInline(parent, toks) {
   (toks || []).forEach(t => {
-    if (t.t === "text") parent.appendChild(document.createTextNode(t.v));
+    if (t.t === "text") hotInto(parent, t.v);
     else if (t.t === "code") parent.appendChild(el("code", null, t.v));
     else if (t.t === "b" || t.t === "i") { const n = el(t.t === "b" ? "strong" : "em"); renderInline(n, t.c); parent.appendChild(n); }
     else if (t.t === "a") {
@@ -1563,7 +2133,8 @@ function renderSections(md, r) {
     if (!s.title) { renderMarkdown(md, s.text); return; }
     if (!barIn) { md.appendChild(bar); barIn = true; }
     const open = st[i] === undefined ? !!s.tail : !!st[i];
-    const sec = el("div", "sec"), h = el("button", "sec-h"); h.type = "button";
+    const kind = CMD.isNeed(s.title) ? " cl-need" : /^suggestions?\b/i.test(s.title) ? " cl-sug" : "";
+    const sec = el("div", "sec" + kind), h = el("button", "sec-h cl-sec-h"); h.type = "button";
     h.setAttribute("aria-expanded", open ? "true" : "false");
     h.appendChild(el("span", null, open ? "\u25be" : "\u25b8"));
     h.appendChild(el("span", "t", s.title));
@@ -1574,7 +2145,69 @@ function renderSections(md, r) {
     md.appendChild(sec);
   });
 }
-function renderMarkdown(parent, text) {
+function renderMarkdown(parent, text) { parent.appendChild(CMD.node(text)); }
+// What you are asked for, and a suggestion, are drawn apart by the console's own mdNode (claude-md.js, copied by
+// dev/sync_phone_page.py); only the markdown drawing behind it is the phone's.
+const CMD = (function () {
+  function mdBlocks(text) { return text.trim() ? [text] : []; }
+  function mdDraw(blocks) {
+    const root = el("div", "cl-md");
+    blocks.forEach(b => {
+      if (typeof b === "string") { renderBlocks(root, b); return; }
+      const n = el("div", "cl-" + b.t); n.appendChild(mdDraw(b.blocks)); root.appendChild(n);
+    });
+    return root;
+  }
+  /* console-need:begin */
+  // The answer is the text before its trailing sections (Needs from you, Suggestions, Verification); Minimal always
+  // shows it, plus the closing question when that sits in a trailing section. Nothing here asks a model.
+  var TAIL_RE = /^\s*(?:#{1,6}\s*)?(?:\*\*|__)?\s*(?:(?:what\s+i\s+|i\s+)?need(?:s|ed)?\s+from\s+you|what\s+i\s+need|your\s+call|suggestions?|verification|next\s+steps?)\b/i;
+  // What the reader is expected to give ("What I need from you", "Needs from you", ...) is never folded away.
+  var NEED_RE = /^\s*(?:#{1,6}\s*)?(?:\*\*|__)?\s*(?:(?:what\s+i\s+|i\s+)?need(?:s|ed)?\s+from\s+you|what\s+i\s+need|your\s+call)\b/i;
+  // The section ends at the next section or heading, and at a plain paragraph that follows what was asked: after a blank
+  // line only a list, a numbered item, a table row or an indented line still belongs to it.
+  var MORE_RE = /^(\s*([-*+]|\d+[.)])\s|\s*\||\s{2,}\S|\s*(```|~~~))/;
+  function needPart(text) { return sectionPart(text, NEED_RE); }
+  var SUG_RE = /^\s*(?:#{1,6}\s*)?(?:\*\*|__)?\s*suggestions?\s*(?=:|\*\*|__|$)/i;
+  function sectionPart(text, start) {              // -> the section that begins with `start`, as written, or ""
+    var lines = String(text == null ? "" : text).replace(/\r\n/g, "\n").split("\n"), fence = false, got = [], filled = false, gap = false;
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i];
+      if (/^\s*(```|~~~)/.test(l)) { fence = !fence; }
+      else if (!fence) {
+        if (start.test(l)) {
+          got.push(l);
+          filled = filled || l.replace(start, "").replace(/[\s:*_?.#-]/g, "") !== "";
+          gap = false;
+          continue;
+        }
+        if (got.length && (TAIL_RE.test(l) || /^\s*#{1,6}\s/.test(l) || /^\s*(\*\*|__)[^*_\n]+(\*\*|__)/.test(l))) { break; }
+        if (got.length && !l.trim()) { gap = filled; }
+        else if (got.length) {
+          if (gap && !MORE_RE.test(l)) { break; }
+          gap = false;
+          filled = true;
+        }
+      }
+      if (got.length) { got.push(l); }
+    }
+    return got.join("\n").trim();
+  }
+  function mdNode(text) {
+    // what the reader is asked for, and a suggestion, are each drawn apart
+    var t = String(text == null ? "" : text).replace(/\r\n/g, "\n"), blocks = [], pos = 0;
+    [["need", needPart(t)], ["sug", sectionPart(t, SUG_RE)]].map(function (p) { return { t: p[0], part: p[1], at: p[1] ? t.indexOf(p[1]) : -1 }; })
+      .filter(function (p) { return p.at >= 0; }).sort(function (a, b) { return a.at - b.at; }).forEach(function (p) {
+        if (p.at < pos) { return; }
+        blocks = blocks.concat(mdBlocks(t.slice(pos, p.at)), [{ t: p.t, blocks: mdBlocks(p.part) }]);
+        pos = p.at + p.part.length;
+      });
+    return mdDraw(pos ? blocks.concat(mdBlocks(t.slice(pos))) : mdBlocks(text));
+  }
+  /* console-need:end */
+  return { node: mdNode, need: needPart, isNeed: title => NEED_RE.test(title) };
+})();
+function renderBlocks(parent, text) {
   PHONE.blocks(text).forEach(b => {
     if (b.t === "code") parent.appendChild(codeBox(b));
     else if (b.t === "h") { const h = el("h" + Math.min(6, Math.max(1, b.level))); renderInline(h, b.c); parent.appendChild(h); }
@@ -1589,35 +2222,46 @@ function renderMarkdown(parent, text) {
   });
 }
 function stampOf(ts) { const t = Date.parse(ts || ""); return isNaN(t) ? "" : GTCON.whenWord(ts, Date.now()); }
+// A row as the console draws it: time, mark, body (claude.html turn()). The words are PHONE.rows' own.
+function consoleRow(cls, glyph, who, ts) {
+  const n = el("div", "cl-row k-" + cls), mark = el("span", "cl-gl"), body = el("div", "cl-body");
+  mark.setAttribute("data-g", glyph);
+  n.appendChild(el("span", "cl-ts", ts));
+  n.appendChild(mark);
+  body.appendChild(el("span", "sr-only sr", who + ": "));
+  n.appendChild(body);
+  return [n, body];
+}
 function rowNode(r) {
+  const ts = prefs.stamps ? stampOf(r.ts) : "";
   if (r.kind === "user") {
-    const n = el("div", "row user"), b = el("div", "bubble", r.text);
-    n.appendChild(b);
-    const bits = [];
-    if (r.source === "phone" && prefs.phoneTag) bits.push("from the phone");
-    if (prefs.stamps && stampOf(r.ts)) bits.push(stampOf(r.ts));
-    if (bits.length) n.appendChild(el("div", "tag", bits.join(" · ")));
+    const [n, b] = consoleRow("user", ">", "You", ts);
+    b.appendChild(el("span", "cl-text", r.text));
+    if (r.source === "phone" && prefs.phoneTag) b.appendChild(el("span", "cl-dim", " (from the phone)"));
     return n;
   }
   if (r.kind === "assistant_text") {
-    const n = el("div", "row claude"), md = el("div", "md" + (r.partial ? " streaming" : ""));
-    n.setAttribute("aria-label", "Claude");
-    if (r.minimal && !ansOpen[r.key] && !(r.minimal.whole)) {
-      const p = el("p", null, r.minimal.text || "(an answer with no words to show)"); md.appendChild(p);
+    const [n, b] = consoleRow("answer", "\u25cf", "Claude", ts), md = el("div", "md" + (r.partial ? " streaming" : ""));
+    b.appendChild(md);
+    if (r.minimal && !ansOpen[r.key] && !(r.minimal.whole) && !finding()) {
+      const need = CMD.need(r.text);             // as in the console, what you are asked for is never folded away
+      if (!need || need.indexOf(r.minimal.text) < 0) md.appendChild(el("p", null, r.minimal.text || "(an answer with no words to show)"));
+      if (need) renderMarkdown(md, need);
       const more = el("button", "link more", "Show full answer"); more.type = "button";
       more.onclick = () => { ansOpen[r.key] = true; renderAll(); };
-      n.appendChild(md); n.appendChild(more);
+      b.appendChild(more);
     } else {
-      if (!r.partial && ANSWER.long(r.text)) renderSections(md, r); else renderMarkdown(md, r.text);
-      n.appendChild(md);
-      if (r.minimal && ansOpen[r.key]) { const less = el("button", "link more", "Show less"); less.type = "button"; less.onclick = () => { ansOpen[r.key] = false; renderAll(); }; n.appendChild(less); }
+      if (finding()) renderMarkdown(md, r.text);       // find looks through the whole answer: nothing folded
+      else if (!r.partial && ANSWER.long(r.text)) renderSections(md, r); else renderMarkdown(md, r.text);
+      if (r.minimal && ansOpen[r.key]) { const less = el("button", "link more", "Show less"); less.type = "button"; less.onclick = () => { ansOpen[r.key] = false; renderAll(); }; b.appendChild(less); }
     }
-    if (prefs.stamps && stampOf(r.ts)) n.appendChild(el("div", "stamp", stampOf(r.ts)));
     return n;
   }
-  const n = el("div", "row meta" + (r.cls ? " " + r.cls : ""));
-  n.appendChild(el("span", "who", r.who));
-  n.appendChild(document.createTextNode(r.text));
+  const cls = r.cls === "error" ? "error" : r.cls === "deny" ? "decision denied" : r.kind === "tool_use" ? "step" :
+    r.kind === "tool_result" ? "result" : r.kind === "thinking" ? "thinking" : "system";
+  const mark = { error: "\u2717", "decision denied": "\u2717", step: "\u25cf", result: "\u23bf", thinking: "\u273b" }[cls] || "\u00b7";
+  const [n, b] = consoleRow(cls, mark, r.who, ts);
+  b.appendChild(el("span", "cl-text", r.text));
   return n;
 }
 // The feed arrives in coalesced writes, so an answer grows in chunks: new text is revealed over about half a second
@@ -1639,15 +2283,90 @@ function revealed(r) {
 }
 function currentEvents() { return viewing ? (viewDoc && viewDoc.sid === viewing ? viewDoc.doc.events : []) : (last ? last.events : []); }
 function currentOpen() { const s = last && last.session; return !viewing && !!(s && s.state !== "idle" && s.state !== "ended"); }
+/* console-steps:begin */
+  // gt-steps-pure:begin
+  var GTSTEPS = (function () {
+    var MIN = 1;                                   // every run folds, one call included (owner, 2026-12-01)
+    var VERB = { Read: ["read", "file"], Edit: ["edited", "file"], MultiEdit: ["edited", "file"], Write: ["wrote", "file"],
+                 NotebookEdit: ["edited", "notebook"], Bash: ["ran", "command"], Grep: ["searched", "time"], Glob: ["searched", "time"],
+                 WebFetch: ["looked up", "page"], WebSearch: ["looked up", "page"], Task: ["started", "agent"], Agent: ["started", "agent"] };
+    function isStep(e) { return !!e && (e.kind === "tool_use" || e.kind === "tool_result"); }
+    function isFailed(e) { return e.kind === "tool_result" && !!(e.data || {}).is_error; }
+    // tool names -> "Read 4 files, ran 2 commands" (first appearance order; an unknown tool says its own name)
+    function summarize(names) {
+      var order = [], count = {};
+      (names || []).forEach(function (n) {
+        var v = VERB[n] || ["used " + String(n || "a tool"), "time"], k = v[0] + "|" + v[1];
+        if (!(k in count)) { count[k] = 0; order.push(v); }
+        count[k] += 1;
+      });
+      var parts = order.map(function (v) { var n = count[v[0] + "|" + v[1]]; return v[0] + " " + n + " " + v[1] + (n === 1 ? "" : "s"); });
+      var s = parts.join(", ");
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    // events -> items: each event as is, or one {grp} summary for a burst of MIN or more tool calls (followed by its events when open)
+    function plan(evs, running, open) {
+      var out = [], run = [];
+      function flush(tail) {
+        var uses = run.filter(function (e) { return e.kind === "tool_use"; });
+        var ids = uses.map(function (e) { return (e.data || {}).tool_use_id; });
+        // a failure whose call is not in this burst shows on its own: never counted on another burst's line
+        var lost = run.filter(function (e) { return isFailed(e) && ids.indexOf((e.data || {}).tool_use_id) < 0; });
+        run = run.filter(function (e) { return lost.indexOf(e) < 0; });
+        if (uses.length >= MIN && !(tail && running)) {
+          var key = "grp" + (run[0].seq || 0), isOpen = !!(open || {})[key];
+          var bad = run.filter(isFailed).length;
+          out.push({ grp: true, key: key, first: run[0], n: uses.length, failed: bad, open: isOpen,
+                     names: uses.map(function (e) { return (e.data || {}).name || "tool"; }),
+                     len: run.length, sig: key + ":" + uses.length + ":" + run.length + ":" + bad + ":" + isOpen });
+          if (isOpen) { run.forEach(function (e) { out.push(e); }); }
+        } else { run.forEach(function (e) { out.push(e); }); }
+        lost.forEach(function (e) { out.push(e); });
+        run = [];
+      }
+      (evs || []).forEach(function (e) { if (isStep(e)) { run.push(e); } else { flush(false); out.push(e); } });
+      flush(true);
+      return out;
+    }
+    // the fold button text: "1 action", "N actions"
+    function actionsLabel(n) { return n + (n === 1 ? " action" : " actions"); }
+    // the fold button's accessible name, so a screen reader hears the failed count too: "3 actions, 1 failed"
+    function buttonName(n, failed) { return actionsLabel(n) + (failed > 0 ? ", " + failed + " failed" : ""); }
+    return { summarize: summarize, plan: plan, actionsLabel: actionsLabel, buttonName: buttonName, MIN: MIN };
+  })();
+  /* console-steps:end */
+let grpOpen = {};                        // burst key -> true when you opened it
+// The console's own rule (GTSTEPS, claude-steps.js) makes a burst of tool calls one line. On the phone a burst of one
+// call keeps its own row: only consecutive calls fold.
+function foldNode(g) {
+  const [n, b] = consoleRow("step cl-grp", "\u25cf", "Steps", "");
+  const btn = el("button", "cl-fold", (g.open ? "\u25be" : "\u25b8") + " \u26a1 " + GTSTEPS.actionsLabel(g.n)); btn.type = "button";
+  btn.setAttribute("aria-expanded", g.open ? "true" : "false");
+  btn.setAttribute("aria-label", GTSTEPS.buttonName(g.n, g.failed));
+  btn.onclick = () => { grpOpen[g.key] = !g.open; renderAll(); };
+  b.appendChild(btn);
+  if (g.failed) b.appendChild(el("span", "k-error", " \u00b7 " + g.failed + " failed"));
+  return n;
+}
 function renderLog(events, open) {
   const view = GTCON.viewFor(PHONE.levelOf(prefs, last && last.settings));
   const rs = PHONE.rows(events, view, { open: open }).map(revealed);
   const log = $("log"), next = {}, keep = [];
-  rs.forEach(r => {
-    const sig = JSON.stringify([r.text, r.partial, !!ansOpen[r.key], view.level, prefs.stamps, prefs.phoneTag, r.who, secOpen[r.key] || 0]);
+  log.setAttribute("data-theme", prefs.theme);
+  log.className = prefs.stamps ? "cl ts" : "cl";
+  const byEvent = new Map(rs.map(r => [r.ev, r])), evs = rs.map(r => r.ev), shown = Object.assign({}, grpOpen);
+  // every burst of tool calls is one fold line: a burst of one call and a burst that is still running too (the plan
+  // is asked for the running burst as well, so it is grouped like any other)
+  GTSTEPS.plan(evs, false, grpOpen).forEach(g => { if (g.grp && finding()) shown[g.key] = true; });
+  let under = 0;                         // rows left in the opened burst: indented under its line
+  GTSTEPS.plan(evs, false, shown).forEach(item => {
+    if (item.grp) { keep.push(foldNode(item)); under = item.open ? item.len : 0; return; }
+    const r = byEvent.get(item);
+    const sig = JSON.stringify([markSig(), finding(), r.text, r.partial, !!ansOpen[r.key], view.level, prefs.stamps, prefs.phoneTag, r.who, secOpen[r.key] || 0]);
     const old = rowsSeen[r.key];
     const node = old && old.sig === sig ? old.node : rowNode(r);
     next[r.key] = { sig: sig, node: node };
+    node.className = node.className.replace(" cl-under", "") + (under > 0 ? " cl-under" : ""); under -= 1;
     keep.push(node);
   });
   rowsSeen = next;
@@ -1657,18 +2376,31 @@ function renderLog(events, open) {
 }
 function renderOutbox() {
   const box = $("outbox"); clear(box);
+  box.setAttribute("data-theme", prefs.theme);
   const now = Date.now();
-  const seen = new Set(((last && last.events) || []).filter(e => e.kind === "user").map(e => (e.data || {}).text));
-  outbox = outbox.filter(o => !(o.state === "delivered" && seen.has(o.text)) && now - o.at < 600000);
+  // a message the Mac has taken is dropped as soon as the feed holds a "user" event with the same text and a higher
+  // seq than the one recorded when it was sent: an older message with the same text does not remove it
+  const userEvents = ((last && last.events) || []).filter(e => e.kind === "user");
+  outbox = outbox.filter(o => {
+    if (o.state === "refused") return true;
+    if (now - o.at >= 600000) return false;
+    for (const ev of userEvents) {
+      const text = (ev.data || {}).text;
+      const seq = typeof ev.seq === "number" ? ev.seq : 0;
+      if (text === o.text && seq > (o.seq || 0)) return false;
+    }
+    return true;
+  });
   outbox.forEach(o => {
-    const n = el("div", "row user"); n.appendChild(el("div", "bubble", o.text));
+    const [n, b] = consoleRow("user", ">", "You", "");
+    b.appendChild(el("span", "cl-text", o.text));
     const words = o.state === "refused" ? "not sent: " + o.why : o.state === "delivered" ? "delivered" :
       now - o.at > ACK_WAIT_MS ? "no answer from the Mac yet (it may be asleep or offline)" : "sending…";
-    n.appendChild(el("div", "tag", words));
+    b.appendChild(el("span", "cl-dim", " (" + words + ")"));
     if (o.state === "refused" || now - o.at > ACK_WAIT_MS) {
       const again = el("button", "link", "Put it back in the box"); again.type = "button";
-      again.onclick = () => { $("input").value = o.text; outbox = outbox.filter(x => x !== o); renderOutbox(); };
-      n.appendChild(again);
+      again.onclick = () => { toBox(o.text); outbox = outbox.filter(x => x !== o); renderOutbox(); };
+      b.appendChild(again);
     }
     box.appendChild(n);
   });
@@ -1870,9 +2602,8 @@ function renderSugg() {
   list.forEach(s => {
     const b = el("button", null, s.label); b.type = "button"; b.setAttribute("aria-label", (s.cmd ? "Command: " + s.d + " " : "Suggestion: ") + s.prompt);
     b.onclick = () => {
-      if (s.cmd) { $("input").value = s.prompt; $("input").focus(); autosize(); renderSugg(); }
-      else if (prefs.suggTap === "send") { $("input").value = s.prompt; sendPrompt(); }
-      else { $("input").value = s.prompt; $("input").focus(); autosize(); }
+      toBox(s.prompt);
+      if (!s.cmd && prefs.suggTap === "send") sendPrompt();
     };
     box.appendChild(b);
   });
@@ -1893,6 +2624,7 @@ function renderAcks() {
     delete sent[a.id];
     if (s.type === "prompt") { const o = outbox.filter(x => x.id === a.id)[0]; if (o) { o.state = a.ok ? "delivered" : "refused"; o.why = a.message; } }
     if (s.type === "approve" || s.type === "deny") delete cardLocked[s.request_id];
+    if (s.type === "look_set") { lookAck(a); return; }
     if (s.type === "start" && a.ok) { const m = /\(([0-9a-f]{8})\)/.exec(String(a.message || "")); if (m) pendingFocus = m[1]; }
     if (s.type === "accept_audit_cut") { journalSent = ""; journalAnswer = ""; }
     if (s.type === "integrity_restore") { restoreSent = ""; restoreAnswer = PHONE.restoreWords(a); say("note", restoreAnswer); return; }
@@ -2024,7 +2756,7 @@ let stick = true;                    // the person is at the bottom (set by thei
 function toBottom() { const sc = $("scroll"); stick = true; sc.scrollTop = sc.scrollHeight; $("jump").hidden = true; }
 function followBottom() {
   const sc = $("scroll"), d = () => sc.scrollHeight - sc.scrollTop - sc.clientHeight;
-  if (prefs.autoscroll && stick) { sc.scrollTop = sc.scrollHeight; $("jump").hidden = true; }
+  if (prefs.autoscroll && stick && !finding()) { sc.scrollTop = sc.scrollHeight; $("jump").hidden = true; }
   else { $("jump").hidden = d() < 160; }
 }
 // Quick ask: shown only when the Mac sends the block (this phone has the right and Quick Ask is on). The answer is
@@ -2052,6 +2784,7 @@ async function sendQuickAsk() {
   if (await act("quickask", { engine: engine, text: text }, $("qa-go"))) say("qa-said", "Sent to the Mac.");
 }
 function renderAll() {
+  lookSyncPrefs();
   renderQuickAsk();
   renderAcks();
   renderConn();
@@ -2069,32 +2802,386 @@ function renderAll() {
   renderActivity();
   renderSugg();
   renderComposer();
+  refind(true);
+  liveSync();
   notifyTurn();
   followBottom();
+  lookSheet();
 }
 
 // ---- the composer
-function autosize() { const i = $("input"); i.style.height = "auto"; i.style.height = Math.min(i.scrollHeight, 320) + "px"; store.set("draft", i.value); }
+function autosize() {
+  const i = $("input"); i.style.height = "auto"; i.style.height = Math.min(i.scrollHeight, 320) + "px";
+  store.set("draft", PHONE.draftText(i.value, pastes.list().map(p => p.label)));
+}
 async function sendPrompt() {
-  const s = last && last.session, text = PHONE.canonical(PHONE.cmdList(last), $("input").value);
+  const s = last && last.session, line = $("input").value, chipped = pastes.count() > 0;
+  const text = PHONE.canonical(PHONE.cmdList(last), pastes.expand(line));     // every chip replaced by its full text
   const why = PHONE.composerWhy(last, viewing) || PHONE.promptCheck(text);
   if (why) { say("note", why); return; }
-  $("input").value = ""; store.del("draft"); autosize();
-  const o = { text: text, at: Date.now(), state: "sending" };
+  $("input").value = ""; pastes.clear(); renderPastes(); store.del("draft"); autosize();
+  if (!chipped) typed = PHONE.historyList([], typed.concat([text]));          // a pasted text is never kept in the history
+  histAt = -1;
+  const topSeq = ((last && last.events) || []).reduce((m, e) => (typeof e.seq === "number" && e.seq > m ? e.seq : m), 0);
+  const o = { text: text, at: Date.now(), state: "sending", seq: topSeq };
   outbox.push(o); renderOutbox(); toBottom();
   const id = await act("prompt", { session: s.id, text: text }, null);
   if (id) { o.id = id; } else { o.state = "refused"; o.why = "it could not be written to GitHub"; }
   renderOutbox();
 }
 
+// ---- long pastes, history, the command list, find
+function renderPastes() {
+  const box = $("pastes"); clear(box);
+  pastes.prune($("input").value);
+  const list = pastes.list();
+  box.hidden = !list.length;
+  list.forEach(p => {
+    const chip = el("span", "paste");
+    const see = el("button", null, p.label); see.type = "button"; see.setAttribute("aria-label", "Show " + p.label);
+    see.onclick = () => {
+      openSheet("paste", p.label);
+      const b = $("sheet-body"); clear(b); b.appendChild(el("div", "pre", pastes.text(p.id)));
+    };
+    const x = el("button", null, "\u00d7"); x.type = "button"; x.setAttribute("aria-label", "Remove " + p.label);
+    x.onclick = () => { $("input").value = pastes.remove($("input").value, p.id); renderPastes(); autosize(); };
+    chip.appendChild(see); chip.appendChild(x);
+    box.appendChild(chip);
+  });
+}
+// A long paste becomes the console's chip: its full text stays in this page's memory and is put back on send.
+function onPaste(e) {
+  const t = e.clipboardData ? String(e.clipboardData.getData("text") || "") : "";
+  if (!t || !GTCON.shouldCollapse(t)) return;                                 // a short paste is just text
+  e.preventDefault();
+  const i = $("input");
+  const from = typeof i.selectionStart === "number" ? i.selectionStart : i.value.length;
+  const to = typeof i.selectionEnd === "number" ? i.selectionEnd : from;
+  const why = PHONE.pasteWhy(pastes.expand(i.value.slice(0, from) + i.value.slice(to)), t);
+  const r = why ? { ok: false, error: why } : pastes.add(t);
+  if (!r.ok) { say("note", r.error); return; }
+  i.value = i.value.slice(0, from) + r.label + i.value.slice(to);
+  if (i.setSelectionRange) i.setSelectionRange(from + r.label.length, from + r.label.length);
+  renderPastes(); autosize(); renderSugg();
+}
+function toBox(text) {
+  const i = $("input");
+  pastes.clear(); i.value = text; renderPastes(); autosize(); renderSugg();
+  i.focus();
+}
+const history_ = () => PHONE.historyList(last && last.events, typed);
+// a hardware keyboard walks the history as in the console; on a touch screen the History button lists it
+function walkHistory(e) {
+  const i = $("input");
+  if ((e.key !== "ArrowUp" && e.key !== "ArrowDown") || (histAt < 0 && i.value.indexOf("\n") >= 0)) return;
+  const h = history_();
+  if (!h.length || (histAt < 0 && e.key === "ArrowDown")) return;
+  e.preventDefault();
+  if (histAt < 0) { histDraft = i.value; histAt = h.length; }
+  histAt = Math.max(0, Math.min(h.length, histAt + (e.key === "ArrowUp" ? -1 : 1)));
+  i.value = histAt === h.length ? histDraft : h[histAt];
+  if (histAt === h.length) histAt = -1;
+  renderPastes(); autosize();
+}
+// A sheet with a filter box and a list of rows to tap: [{text, sub, pick}]. Every string goes in as text.
+function pickSheet(which, title, label, rowsFor, empty) {
+  openSheet(which, title);
+  const b = $("sheet-body"); clear(b);
+  const q = el("input"); q.type = "search"; q.id = which + "-q"; q.setAttribute("aria-label", label);
+  q.setAttribute("placeholder", label); q.setAttribute("autocomplete", "off");
+  const list = el("div");
+  const draw = () => {
+    clear(list);
+    const rows = rowsFor(q.value);
+    if (!rows.length) list.appendChild(el("p", "muted", empty));
+    rows.forEach(r => {
+      const btn = el("button", "srow"); btn.type = "button";
+      btn.appendChild(el("span", null, r.text));
+      if (r.sub) btn.appendChild(el("span", "sub", r.sub));
+      btn.onclick = () => { closeSheet(); toBox(r.pick); };
+      list.appendChild(btn);
+    });
+  };
+  q.addEventListener("input", draw);
+  b.appendChild(q); b.appendChild(list);
+  draw();
+}
+function openHistory() {
+  pickSheet("history", "History", "Search your history", q => history_().reverse()
+    .filter(t => GTCON.findRanges(t, q).length || !q)
+    .map(t => ({ text: t.length > 200 ? t.slice(0, 199) + "\u2026" : t, sub: "", pick: t })), "Nothing sent yet.");
+}
+function openCommands() {
+  pickSheet("commands", "Commands", "Search commands",
+            q => PHONE.cmdFilter(PHONE.cmdList(last), q).map(c => ({ text: c.c, sub: c.d, pick: c.c + " " })),
+            "No command matches (only gt commands run from the phone).");
+}
+const finding = () => find.open && !!$("find-q").value;
+function findRowsIn(box, q) { return Array.from(box.children).filter(n => GTCON.findRanges(n.textContent, q).length); }
+// Mark every row of the conversation that holds the words; where the browser can, the words themselves too.
+function refind(keep) {
+  if (!find.open) return;
+  find.rows.forEach(n => { n.className = n.className.replace(/ found(-cur)?\b/g, ""); });
+  const q = $("find-q").value;
+  find.rows = q ? findRowsIn($("log"), q).concat(findRowsIn($("outbox"), q)) : [];
+  if (!keep || find.at < 0 || find.at >= find.rows.length) find.at = find.rows.length - 1;     // the newest first
+  paintFind(!keep);
+}
+function paintFind(scroll) {
+  const n = find.rows.length;
+  say("find-n", n ? (find.at + 1) + " of " + n : ($("find-q").value ? "no match" : ""));
+  find.rows.forEach((r, i) => { r.className = r.className.replace(/ found(-cur)?\b/g, "") + (i === find.at ? " found-cur" : " found"); });
+  highlight();
+  if (scroll && n && find.rows[find.at].scrollIntoView) { stick = false; find.rows[find.at].scrollIntoView({ block: "center" }); }
+}
+function highlight() {
+  const hl = window.CSS && window.CSS.highlights;
+  if (!hl || !window.Highlight || !document.createTreeWalker) return;
+  hl.delete("gt-find");
+  if (!finding()) return;
+  const all = new window.Highlight(), q = $("find-q").value;
+  find.rows.forEach(row => {
+    const w = document.createTreeWalker(row, 4);                              // 4: text nodes
+    let n;
+    while ((n = w.nextNode())) {
+      GTCON.findRanges(n.data, q).forEach(r => { const g = document.createRange(); g.setStart(n, r[0]); g.setEnd(n, r[1]); all.add(g); });
+    }
+  });
+  hl.set("gt-find", all);
+}
+function findStep(by) {
+  const n = find.rows.length;
+  if (!n) return;
+  find.at = (find.at + by + n) % n;
+  paintFind(true);
+}
+function openFind() { find.open = true; $("find").hidden = false; $("find-q").focus(); rowsSeen = {}; renderAll(); refind(false); }
+function closeFind() {
+  find.rows.forEach(n => { n.className = n.className.replace(/ found(-cur)?\b/g, ""); });
+  find = { open: false, at: -1, rows: [] };
+  $("find-q").value = ""; $("find").hidden = true; say("find-n", "");
+  highlight();
+  rowsSeen = {}; renderAll();
+}
+function wireInput() {
+  $("b-history").onclick = openHistory;
+  $("b-commands").onclick = openCommands;
+  $("b-find").onclick = () => { if (find.open) closeFind(); else openFind(); };
+  $("input").addEventListener("paste", onPaste);
+  $("input").addEventListener("keydown", e => {
+    if (e.key === "Backspace" && $("input").selectionStart === $("input").selectionEnd) {
+      const cut = pastes.backspace($("input").value, $("input").selectionStart);
+      if (cut) { e.preventDefault(); $("input").value = cut.value; $("input").setSelectionRange(cut.caret, cut.caret); renderPastes(); autosize(); }
+      return;
+    }
+    walkHistory(e);
+  });
+  $("find-q").addEventListener("input", () => { rowsSeen = {}; renderAll(); refind(false); });
+  $("find-q").addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); findStep(e.shiftKey ? 1 : -1); }
+    else if (e.key === "Escape") closeFind();
+  });
+  $("find-prev").onclick = () => findStep(-1);
+  $("find-next").onclick = () => findStep(1);
+  $("find-close").onclick = closeFind;
+}
+
+// ---- GT Live. What is read is held in `live.held` (the decoded file with its validator, together) and drawn only while
+// the sheet is open; nothing of it is written anywhere. The one thing kept is the highest rev accepted, a number.
+let live = { gen: 0, open: false, held: null, why: "", timer: null, abort: null, openRow: {}, folds: {}, level: "", drawn: "" };
+const livePath = pair => "phone/out/" + pair + "/live.json";
+function hasLive() {
+  const sc = last && last.client && last.client.scopes;
+  return !!cfg && Array.isArray(sc) && sc.indexOf("live") >= 0;
+}
+// A new generation: everything read and everything drawn goes; an answer still on its way is dropped when it comes.
+function liveDrop(why) {
+  live.gen += 1; live.held = null; live.why = why || ""; live.drawn = "";
+  clearTimeout(live.timer);
+  if (live.abort) { try { live.abort.abort(); } catch (e) { /* already done */ } live.abort = null; }
+  liveDraw();
+}
+function liveClose() {
+  if (!live.open) return;
+  live.open = false;
+  liveDrop("");
+  live.openRow = {}; live.folds = {}; live.level = "";
+  clear($("sheet-body"));
+}
+function openLive() {
+  if (!hasLive()) return;
+  openSheet("live", "GT Live");
+  live.open = true;
+  liveDrop("");
+  liveRead();
+}
+function liveExpire() {
+  if (live.held && Date.now() > live.held.doc.exp * 1000) liveDrop(PHONE.LIVE_REFUSED.expired);
+}
+function liveSync() {
+  $("b-live").hidden = !hasLive();
+  if (!live.open) return;
+  if (!hasLive()) { liveDrop(PHONE.liveOffWords("scope")); return; }
+  liveExpire();
+  liveDraw();
+}
+async function liveRead() {
+  if (!live.open || !hasLive()) return;
+  liveExpire();
+  const gen = live.gen, pair = cfg.pair, path = livePath(pair);
+  const stale = () => gen !== live.gen || !live.open || !cfg || cfg.pair !== pair || !hasLive();
+  try {
+    live.abort = typeof AbortController === "function" ? new AbortController() : null;
+    const r = await gh("GET", path, null, { etag: live.held ? live.held.etag : "", signal: live.abort ? live.abort.signal : undefined });
+    if (stale()) return;
+    if (r && r.notModified) { liveExpire(); return; }
+    if (!r || !r.content) { live.held = null; live.why = "Waiting for the Mac to send GT Live."; liveDraw(); return; }
+    const doc = JSON.parse(dec.decode(await unseal(K, "m2p", pair, path, fromContents(r))));
+    if (stale()) return;                                             // checked again just before it is drawn
+    const high = Number(store.get("liverev." + pair)) || 0;
+    const why = PHONE.liveCheck(doc, Date.now() / 1000, high);
+    if (why) { live.held = null; live.why = PHONE.LIVE_REFUSED[why]; liveDraw(); return; }
+    store.set("liverev." + pair, String(doc.rev));
+    if (doc.live === "off") { liveDrop(PHONE.liveOffWords(doc.why)); return; }
+    live.held = { doc: doc, etag: r.__etag || "" }; live.why = "";
+    clearTimeout(live.timer);
+    live.timer = setTimeout(liveExpire, Math.max(0, doc.exp * 1000 - Date.now()) + 1);
+    liveDraw();
+  } catch (e) {
+    if (stale()) return;
+    live.held = null; live.why = "Cannot read GT Live: " + e.message; liveDraw();
+  }
+}
+function liveLevel() { return live.level || PHONE.levelOf(prefs, last && last.settings); }
+// A fold: a line you tap; what it holds is drawn only while it is open.
+function liveFold(box, key, label, fill) {
+  const open = !!live.folds[key], b = el("button", "cl-fold", (open ? "\u25be " : "\u25b8 ") + label); b.type = "button";
+  b.setAttribute("aria-expanded", open ? "true" : "false");
+  b.onclick = () => { live.folds[key] = !open; liveDraw(); };
+  box.appendChild(b);
+  if (open) { const d = el("div", "cl-under"); fill(d); box.appendChild(d); }
+}
+// Every string from the Mac goes in as text: no markdown, no link, no image.
+function liveRowInto(box, cls, glyph, who, clock, text) {
+  const [n, b] = consoleRow(cls, glyph, who, prefs.stamps ? clock : "");
+  b.appendChild(el("span", "cl-text", text));
+  box.appendChild(n);
+  return b;
+}
+function liveAct(box, e) {
+  const failed = e[3] === "failed";
+  liveRowInto(box, failed ? "error" : "step", failed ? "\u2717" : "\u25cf", "Tool call", e[2], e[1] + (failed ? " \u00b7 failed" : ""));
+}
+function liveSaid(box, e, key, level) {
+  const cut = level === "minimal" ? GTCON.minimalAnswer(e[1]) : null;
+  const short = cut && !cut.whole && !live.folds[key];
+  const b = liveRowInto(box, "answer", "\u25cf", "Claude", e[2], short ? cut.text : e[1]);
+  if (cut && !cut.whole) {
+    const more = el("button", "link more", short ? "Show the rest" : "Show less"); more.type = "button";
+    more.onclick = () => { live.folds[key] = !!short; liveDraw(); };
+    b.appendChild(more);
+  }
+}
+function liveTalk(box, s) {
+  const level = liveLevel(), wrap = el("div", "cl" + (prefs.stamps ? " ts" : ""));
+  wrap.setAttribute("data-theme", prefs.theme);
+  paintLook(wrap, true);
+  PHONE.liveGroups(s.rows).forEach((g, gi) => {
+    const you = e => liveRowInto(wrap, "user", ">", "You", e[2], e[1]);
+    g.asks.forEach(you);
+    g.items.forEach((e, i) => {
+      if (e[0] === "you") you(e);
+      else if (e[0] === "from") {
+        const at = e[1].indexOf("\n");
+        liveFold(wrap, s.id + "f" + gi + "." + i, "\u21b3 " + (at < 0 ? e[1] : e[1].slice(0, at)),
+                 d => d.appendChild(el("div", "cl-text", at < 0 ? "" : e[1].slice(at + 1))));
+      }
+    });
+    const notes = g.items.filter(e => e[0] === "said" && e !== g.answer), ran = g.items.filter(e => e[0] === "ran");
+    // the tool calls are folded behind one line at every level; a failure is never folded away
+    if (ran.length) {
+      liveFold(wrap, s.id + "w" + gi, GTSTEPS.actionsLabel(ran.length), d => ran.forEach(e => { if (e[3] !== "failed") liveAct(d, e); }));
+      ran.forEach(e => { if (e[3] === "failed") liveAct(wrap, e); });           // a failure is never folded away
+    }
+    if (level === "minimal") {
+      if (notes.length) liveFold(wrap, s.id + "n" + gi, notes.length + " progress note" + (notes.length === 1 ? "" : "s"),
+                                 d => notes.forEach((e, i) => liveSaid(d, e, s.id + "n" + gi + "." + i, level)));
+    } else {
+      g.items.forEach((e, i) => { if (e[0] === "said" && e !== g.answer) liveSaid(wrap, e, s.id + "s" + gi + "." + i, level); });
+    }
+    g.items.forEach(e => {
+      if (e[0] !== "asked") return;
+      const x = e[3], b = liveRowInto(wrap, "approval", "?", "Claude", e[2], (x.got ? "You were asked: " : "Waiting for your answer: ") +
+                                      (x.got && e[1].lastIndexOf("\n\u2192 ") >= 0 ? e[1].slice(0, e[1].lastIndexOf("\n\u2192 ")) : e[1]));
+      const opts = x.options.slice();
+      if (x.got && opts.indexOf(x.got) < 0) opts.push(x.got);
+      opts.forEach(o => b.appendChild(el("div", "cl-dim", (o === x.got ? "\u2713 " : "") + o)));
+    });
+    if (g.answer) liveSaid(wrap, g.answer, s.id + "a" + gi, level);
+  });
+  if (!s.rows.length) wrap.appendChild(el("p", "muted", "Nothing recorded yet."));
+  box.appendChild(wrap);
+}
+function liveDraw() {
+  if (!live.open) return;
+  const body = $("sheet-body"), doc = live.held && live.held.doc;
+  const terms = {};
+  ((last && Array.isArray(last.terminal)) ? last.terminal : []).forEach(r => { if (r && typeof r.session_id === "string") terms[r.session_id] = r; });
+  const sig = JSON.stringify([live.gen, live.why, doc ? doc.rev : 0, liveLevel(), live.openRow, live.folds, prefs.stamps, prefs.theme, markSig(),
+                              JSON.stringify(PHONE.LOOK_KEYS.map(k => prefs[PHONE.lookKey(k)])),
+                              doc ? (doc.sessions || []).map(s => terms[s.id] ? [terms[s.id].asking, terms[s.id].state, terms[s.id].folder] : 0) : 0]);
+  if (sig === live.drawn) return;
+  live.drawn = sig;
+  clear(body);
+  if (!doc) { body.appendChild(el("p", "muted", live.why || "Asking the Mac for GT Live\u2026")); return; }
+  const levels = el("div", "levels"); levels.setAttribute("role", "group"); levels.setAttribute("aria-label", "Level");
+  levels.appendChild(el("span", "muted", "Level"));
+  [["minimal", "Minimal"], ["typical", "Typical"], ["full", "Full user"], ["everything", "Everything"]].forEach(p => {
+    const b = el("button", null, p[1]); b.type = "button"; b.setAttribute("aria-pressed", liveLevel() === p[0] ? "true" : "false");
+    b.onclick = () => { live.level = p[0]; liveDraw(); };
+    levels.appendChild(b);
+  });
+  body.appendChild(levels);
+  if (!doc.sessions.length) body.appendChild(el("p", "muted", "No terminal sessions right now."));
+  doc.sessions.forEach(s => {
+    const t = terms[s.id] || {}, has = s.state === "ok" || s.state === "omitted", card = el("div", "gtl");
+    const asking = t.asking ? "asking you" : "";
+    if (!has) {
+      card.appendChild(el("div", null, t.folder || "Terminal session"));
+      card.appendChild(el("span", "sub", [asking, PHONE.liveStateWords(s.state)].filter(Boolean).join(" \u00b7 ")));
+      body.appendChild(card);
+      return;
+    }
+    const open = !!live.openRow[s.id], head = el("button"); head.type = "button";
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+    head.appendChild(el("span", null, (open ? "\u25be " : "\u25b8 ") + s.name));
+    head.appendChild(el("span", "sub", [asking || PHONE.liveStatusWord(s.status), s.project || t.folder || "No project",
+      s.last_at ? PHONE.ago(Date.now() / 1000 - s.last_at) : ""].filter(Boolean).join(" \u00b7 ")));
+    head.appendChild(el("span", "sub", s.prompt ? "\u201c" + s.prompt + "\u201d" : "no prompt yet"));
+    head.onclick = () => { live.openRow[s.id] = !open; liveDraw(); };
+    card.appendChild(head);
+    if (open) {
+      [["Project", s.project || "none"], ["Placed by", s.how], ["Model", s.model || "?"], ["Folder", s.folder],
+       ["Recent actions", String(s.actions)]].forEach(p => card.appendChild(ro(p[0], p[1])));
+      if (s.state === "omitted") card.appendChild(el("p", "muted", PHONE.liveStateWords("omitted")));
+      else {
+        if (s.cut) card.appendChild(el("p", "muted", s.cut + " older row" + (s.cut === 1 ? "" : "s") + " left out for size."));
+        liveTalk(card, s);
+      }
+    }
+    body.appendChild(card);
+  });
+}
+
 // ---- sheets: sessions and settings
 function openSheet(which, title) {
+  if (which !== "live") liveClose();
   sheetOpen = which;
   say("sheet-title", title);
   $("sheet").hidden = false;
   $("sheet-close").focus();
 }
-function closeSheet() { sheetOpen = ""; $("sheet").hidden = true; clear($("sheet-body")); $("b-" + "settings").focus(); }
+function closeSheet() { liveClose(); sheetOpen = ""; $("sheet").hidden = true; clear($("sheet-body")); $("b-" + "settings").focus(); }
 function openSessions() {
   openSheet("sessions", "Sessions");
   const b = $("sheet-body"); clear(b);
@@ -2190,20 +3277,20 @@ function openStart() {
 }
 const SETTINGS = [
   ["Display"],
-  ["theme", "Theme", { auto: "Follow the phone", light: "Light", dark: "Dark", contrast: "High contrast" }],
+  ["theme", "Theme", { auto: "Follow the system", dark: "Dark", light: "Light", soft: "Soft dark", contrast: "High contrast" }],
   ["size", "Text size", null],
-  ["density", "Spacing", { comfortable: "Comfortable", compact: "Compact" }],
-  ["level", "View level", { mac: "Follow the Mac", minimal: "Minimal", typical: "Typical", full: "Full user", everything: "Everything" },
+  ["density", "Density", { compact: "Compact", normal: "Normal", roomy: "Roomy" }],
+  ["level", "Level", { mac: "Follow the Mac", minimal: "Minimal", typical: "Typical", full: "Full user", everything: "Everything" },
    "Minimal: your messages and the answers. Typical adds one line per action. Full user adds results and thinking. Everything adds system lines."],
   ["plain", "Plain words on approval cards", null, "“Read a file” instead of the tool's name and command (details stay one tap away)."],
   ["activity", "Show the activity line", null],
   ["modelChip", "Show the model", null],
-  ["ctxChip", "Show context and weekly readings", null, "Percentages only, as the console shows them."],
-  ["stamps", "Show times", null],
+  ["ctxChip", "Show the status chips", null, "Context, cache, shells, agents and the weekly reading, as the console shows them."],
+  ["stamps", "Timestamps", null],
   ["phoneTag", "Tag messages sent from the phone", null],
   ["motion", "Motion", { auto: "Follow the phone", reduce: "Reduce" }],
   ["Behaviour"],
-  ["card", "Approval card default", { mac: "Follow the Mac", allow: "Allow once", deny: "Deny" }, "Which button is highlighted. Every card still waits 0.7 s before it takes a tap."],
+  ["card", "Approval card's first button", { mac: "Follow the gt setting", allow: "Allow once", deny: "Deny" }, "Which button is highlighted. Every card still waits 0.7 s before it takes a tap."],
   ["sugg", "Suggested prompts", null],
   ["suggTap", "Tapping a suggestion", { fill: "Puts it in the box", send: "Sends it" }],
   ["enterSends", "Return sends the message", null],
@@ -2215,6 +3302,10 @@ const SETTINGS = [
   ["ended", "List ended sessions", null],
   ["confirmStop", "Ask before stopping a session", null]
 ];
+const SHARED_UI = { theme: "theme", stamps: "ts" };
+// A control of a shared key is off while the Mac's look is chosen but cannot be read.
+const lookBlocked = () => own.macLook && lookState === "off";
+const redraw = () => { lookCompose(); rowsSeen = {}; renderAll(); };
 function control(key, label, opts, help) {
   const row = el("div", "set"), lab = el("label", null, label), id = "set-" + key;
   lab.setAttribute("for", id);
@@ -2226,15 +3317,98 @@ function control(key, label, opts, help) {
     const choices = key === "size" ? PHONE.SIZES.map(n => [String(n), n + " pt"]) : Object.keys(opts).map(k => [k, opts[k]]);
     choices.forEach(([v, t]) => { const o = el("option", null, t); o.value = v; c.appendChild(o); });
     c.value = String(prefs[key]);
-    c.onchange = () => { prefs[key] = key === "size" ? Number(c.value) : c.value; prefs = PHONE.cleanPrefs(prefs); savePrefs(); applyPrefs(); rowsSeen = {}; renderAll(); };
+    c.onchange = () => {
+      if (SHARED_UI[key]) lookChange(SHARED_UI[key], c.value);
+      else { own[key] = key === "size" ? Number(c.value) : c.value; own = PHONE.cleanPrefs(own); savePrefs(); }
+      redraw();
+    };
   } else {
     c = el("input"); c.type = "checkbox"; c.checked = !!prefs[key];
-    c.onchange = () => { prefs[key] = !!c.checked; savePrefs(); applyPrefs(); rowsSeen = {}; renderAll(); };
+    c.onchange = () => {
+      if (SHARED_UI[key]) lookChange(SHARED_UI[key], !!c.checked);
+      else { own[key] = !!c.checked; savePrefs(); }
+      redraw();
+    };
   }
+  if (SHARED_UI[key]) c.disabled = lookBlocked();
   c.id = id;
   row.appendChild(c);
   return row;
 }
+// One control of the shared look, by the console's key and label.
+function lookControl(key, label, opts) {
+  const row = el("div", "set"), lab = el("label", null, label), id = "look-" + key, now = prefs[PHONE.lookKey(key)];
+  lab.setAttribute("for", id);
+  row.appendChild(lab);
+  let c;
+  if (opts) {
+    c = el("select");
+    opts.forEach(([v, t]) => { const o = el("option", null, t); o.value = String(v); c.appendChild(o); });
+    c.value = String(now);
+    c.onchange = () => { lookChange(key, key === "lh" ? Number(c.value) : c.value); redraw(); };
+  } else if (typeof PHONE.lookDefault(key) === "boolean") {
+    c = el("input"); c.type = "checkbox"; c.checked = !!now;
+    c.onchange = () => { lookChange(key, !!c.checked); redraw(); };
+  } else {
+    c = el("input"); c.type = "text"; c.value = now || "";
+    c.setAttribute("autocomplete", "off"); c.setAttribute("autocapitalize", "off"); c.setAttribute("spellcheck", "false");
+    c.setAttribute("placeholder", key.indexOf("words_") === 0 ? "words, comma separated" : "#rrggbb, empty: theme");
+    c.onchange = () => {
+      const raw = String(c.value).trim();
+      lookChange(key, key.indexOf("words_") === 0 ? raw : raw.toLowerCase());
+      redraw(); openSettings(true);
+    };
+  }
+  c.id = id; c.disabled = lookBlocked();
+  row.appendChild(c);
+  return row;
+}
+const TINT_LABELS = { fg: "Text", bg: "Background", dim: "Quiet text", link: "Links and headings", user: "Your messages",
+  need: "\u201cWhat I need from you\u201d box", panel: "Panels", line: "Borders", code: "Commands and code", ts: "Timestamps",
+  add: "Added lines", del: "Removed lines", sel: "Selection", hit: "Search highlights", msg: "Your message background",
+  ans: "Claude's answers", think: "Thinking", tool: "Tool steps", sys: "System notes", err: "Errors", note: "Console notices",
+  done: "Finished lines" };
+function appearance(b) {
+  b.appendChild(el("h3", null, "Appearance: text and colours"));
+  const row = el("div", "set"), lab = el("label", null, "Use my Mac's look"), c = el("input");
+  lab.setAttribute("for", "set-macLook");
+  lab.appendChild(el("span", "help", lookState === "ok" ? "Theme, colours and highlights are the same here and in gt-console."
+    : lookState === "off" ? "The Mac cannot serve its look right now."
+    : "Needs the look right: pair this phone again at the Mac with it. Until then these are this phone's own."));
+  row.appendChild(lab);
+  c.type = "checkbox"; c.checked = !!own.macLook; c.id = "set-macLook"; c.disabled = lookState === "none";
+  c.onchange = () => {
+    own.macLook = !!c.checked; savePrefs();
+    if (!own.macLook) { lookPend = {}; lookFlight = null; }
+    redraw(); openSettings(true);
+  };
+  row.appendChild(c);
+  b.appendChild(row);
+  b.appendChild(lookControl("lh", "Line height", [[1.2, "Tight"], [1.35, "Normal"], [1.5, "Relaxed"], [1.7, "Loose"]]));
+  b.appendChild(lookControl("wrap", "Wrap long lines"));
+  b.appendChild(lookControl("hl", "Highlight figures and cautions"));
+  const group = (title, fill) => {
+    const d = el("details"); d.id = "grp-" + title; d.appendChild(el("summary", null, title));
+    d.open = !!openGroups[title]; d.addEventListener("toggle", () => { openGroups[title] = d.open; });
+    fill(d); b.appendChild(d);
+  };
+  group("Colours", d => {
+    PHONE.TINTS.forEach(id => d.appendChild(lookControl("tint_" + id, TINT_LABELS[id])));
+    if (prefs.tint_fg && prefs.tint_bg && PHONE.contrast(prefs.tint_fg, prefs.tint_bg) < 4.5)
+      d.appendChild(el("p", "muted", "Text and Background are hard to read together."));
+  });
+  group("Highlight lists", d => PHONE.LISTS.forEach((id, n) => {
+    d.appendChild(lookControl("words_" + id, "Highlight list " + (n + 1)));
+    d.appendChild(lookControl("color_" + id, "Highlight list " + (n + 1) + " colour"));
+  }));
+  const reset = el("button", "srow", "Reset to defaults"); reset.type = "button"; reset.disabled = lookBlocked();
+  reset.onclick = () => {
+    PHONE.LOOK_KEYS.forEach(k => { if (prefs[PHONE.lookKey(k)] !== PHONE.lookDefault(k)) lookChange(k, PHONE.lookDefault(k)); });
+    redraw(); openSettings(true);
+  };
+  b.appendChild(reset);
+}
+let openGroups = {};
 // One of the Mac's two phone-settable defaults: a signed "setting" request; the Mac checks and audits it.
 function macControl(key, label, set) {
   const row = el("div", "set"), lab = el("label", null, label + " (on the Mac)"), id = "mac-" + key, c = el("select");
@@ -2258,8 +3432,12 @@ function macControl(key, label, set) {
 function ro(label, value) { const r = el("div", "ro"); r.appendChild(el("span", null, label)); r.appendChild(el("span", null, value)); return r; }
 function openSettings(refresh) {
   if (!refresh) openSheet("settings", "Settings");
+  lookDrawn = lookSig();
   const b = $("sheet-body"); clear(b);
-  SETTINGS.forEach(s => { if (s.length === 1) b.appendChild(el("h3", null, s[0])); else b.appendChild(control(s[0], s[1], s[2], s[3])); });
+  SETTINGS.forEach(s => {
+    if (s.length === 1) { if (s[0] === "Behaviour") appearance(b); b.appendChild(el("h3", null, s[0])); }
+    else b.appendChild(control(s[0], s[1], s[2], s[3]));
+  });
   const nowS = Date.now() / 1000, st = last || {}, mac = st.mac || {}, set = st.settings || {};
   b.appendChild(el("h3", null, "The Mac (read only)"));
   if (PHONE.heldWhy(st)) b.appendChild(el("p", "muted", PHONE.heldWhy(st)));
@@ -2292,14 +3470,19 @@ function openSettings(refresh) {
 }
 function clearLocal() {
   ["prefs", "draft", "sealed"].forEach(k => store.del(k));
-  prefs = PHONE.prefsDefaults(); applyPrefs(); etag = ""; ansOpen = {}; rowsSeen = {};
+  own = PHONE.prefsDefaults(); lookForget(); lookCompose(); etag = ""; ansOpen = {}; rowsSeen = {};
+  typed = []; pastes.clear(); $("input").value = ""; renderPastes();
+  liveClose();                                       // the accepted rev stays: an old file is still refused
   say("note", "Local data cleared; the pairing is kept.");
   if (sheetOpen === "settings") openSettings(true);
 }
 async function unpairHere() {
+  liveClose();
   store.clear();
   try { await idb("readwrite", st => st.clear()); } catch (e) { /* nothing stored */ }
   K = P = cfg = last = null;
+  lookForget(); own = PHONE.prefsDefaults(); lookCompose();
+  typed = []; pastes.clear(); $("input").value = ""; renderPastes();
   clearTimeout(timer);
   closeSheet();
   show("unpaired"); say("unpaired-why", "This phone forgot the pairing.");
@@ -2339,15 +3522,22 @@ function wire() {
     // /gt-open + a space becomes /gt:gt-open in the box, as the Claude prompt completes it
     const i = $("input"), v = i.value, v2 = /^\s*\/[a-z0-9-]+\s/.test(v) ? PHONE.canonical(PHONE.cmdList(last), v) : v;
     if (v2 !== v) { const pos = i.selectionStart + (v2.length - v.length); i.value = v2; i.setSelectionRange(pos, pos); }
-    autosize(); renderSugg();
+    histAt = -1;
+    renderPastes(); autosize(); renderSugg();
   });
+  wireInput();
   $("input").addEventListener("keydown", e => { if (prefs.enterSends && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrompt(); } });
   $("b-sessions").onclick = openSessions;
   $("b-settings").onclick = () => openSettings(false);
   $("sheet-close").onclick = closeSheet;
+  $("b-live").onclick = openLive;
+  if (window.addEventListener) {
+    window.addEventListener("pagehide", () => liveDrop(""));
+    window.addEventListener("pageshow", () => { liveExpire(); if (live.open) kick(0); });
+  }
   $("qa-go").onclick = sendQuickAsk;
   document.addEventListener("keydown", e => { if (e.key === "Escape" && sheetOpen) closeSheet(); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { hello(true); kick(0); } });
+  document.addEventListener("visibilitychange", () => { liveExpire(); if (!document.hidden) { hello(true); kick(0); } });
   const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   if (mq && mq.matches && prefs.motion === "auto") document.documentElement.setAttribute("data-motion", "reduce");
 }
@@ -2402,7 +3592,7 @@ async function main() {
   $("input").value = store.get("draft") || "";
   const cached = store.get("sealed");                 // the last feed, still sealed: opens with K or not at all
   if (cached) {
-    try { const st = JSON.parse(dec.decode(await unseal(K, "m2p", cfg.pair, outPath(), enc.encode(cached)))); if (PHONE.feedOk(st) && st.expired !== true) last = st; } catch (e) { store.del("sealed"); }
+    try { const st = JSON.parse(dec.decode(await unseal(K, "m2p", cfg.pair, outPath(), enc.encode(cached)))); if (PHONE.feedOk(st) && st.expired !== true) { delete st.look; last = st; } } catch (e) { store.del("sealed"); }
   }
   renderAll();
   hello(true);
