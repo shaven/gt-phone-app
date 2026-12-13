@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ERubQaTh2RpYkRdMCI2Cv38E5ZRllbALaehoS9jC0xE='; style-src 'sha256-Wa/UlZBum8ryArC1t7bhXWCbeLEoN4Fx8LzuBIWKiYk='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4t3ktG/5ervJzjBcep+HHnEMTEjiHNST8s2vM1EPqvQ='; style-src 'sha256-Wa/UlZBum8ryArC1t7bhXWCbeLEoN4Fx8LzuBIWKiYk='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: publish it as is (a public GitHub Pages repository of its own will do). It holds no
      repository name, token or key; the pairing link brings them. A GitHub Enterprise API base (the pairing's "a")
@@ -1105,7 +1105,7 @@ var PHONE = (function () {
     var ms;
     if (o.hidden) { ms = 60000; }
     else if (o.pref && o.pref !== "auto") { ms = Number(o.pref) * 1000; }
-    else if (o.busy || o.card) { ms = 2000; }
+    else if (o.busy || o.card || (typeof o.sentMs === "number" && o.sentMs < 60000)) { ms = 2000; }
     else if ((o.quietMs || 0) < 120000) { ms = 5000; }
     else { ms = 15000; }
     return Math.max(ms, o.rateWaitMs || 0);
@@ -1257,6 +1257,17 @@ var PHONE = (function () {
       }
       out.push(r);
     });
+    // What the terminal is waiting on, when it is not a question (that has its own words): the last tool call with no
+    // result yet. A plan is said even when the Mac does not report the wait.
+    var answered = {}, open = null;
+    list.forEach(function (e) { if (e.kind === "tool_result") { answered[(e.data || {}).tool_use_id] = true; } });
+    list.forEach(function (e) { if (e.kind === "tool_use") { open = answered[(e.data || {}).tool_use_id] ? null : e; } else if (e.kind === "user") { open = null; } });
+    var od = (open && open.data) || {}, plan = od.name === "ExitPlanMode";
+    if (open && od.name !== "AskUserQuestion" && (plan || o.waiting)) {
+      var words = plan ? "Claude is waiting for you to approve a plan. Answer it in the terminal." + (od.input && od.input.plan ? "\n\n" + od.input.plan : "")
+        : "Claude is asking to run " + (od.name || "a tool") + (od.input_summary ? ": " + od.input_summary : "") + ". Answer it in the terminal.";
+      out.push({ key: "wait" + open.seq, kind: "assistant_text", who: "Waiting in the terminal", text: String(words), md: true, ts: typeof open.ts === "string" ? open.ts : "", ev: open });
+    }
     return out;
   }
   // The activity line while a turn runs: the console's words ("Reading notes.md…", "Waiting for your approval"),
@@ -1937,7 +1948,7 @@ async function act(type, fields, btn, extra) {
   if (btn) btn.disabled = true;
   try {
     const id = await send(type, fields, extra);
-    if (type !== "hello") { if (type !== "prompt" && type !== "look_set") say("note", PHONE.ackWords(type, { ok: true }).replace(": done", ": sent, waiting for the Mac")); kick(1500); }
+    if (type !== "hello") { sentAt = Date.now(); if (type !== "prompt" && type !== "look_set") say("note", PHONE.ackWords(type, { ok: true }).replace(": done", ": sent, waiting for the Mac")); kick(1500); }
     return id;
   }
   catch (e) { say("note", e.message); if (btn) btn.disabled = false; return null; }
@@ -1983,6 +1994,7 @@ async function loadView() {
   const merged = PHONE.viewMerge(viewCache[viewing], doc, 400);
   if (merged && Array.isArray(merged.events)) { viewCache[viewing] = merged; viewDoc = { sid: viewing, at: v.at, doc: merged }; }
 }
+let sentAt = 0;                     // when this phone last asked the Mac for something: check often for a minute
 function kick(ms) { clearTimeout(timer); timer = setTimeout(tick, ms || 0); }
 // The view request carries a cursor: the newest seq this phone holds for that session (0: everything).
 function askView(sid) { const h = viewCache[sid]; act("view", { session: sid, after: h && typeof h.newest === "number" ? h.newest : 0 }, null); }
@@ -1993,6 +2005,7 @@ async function tick() {
   const s = last && last.session;
   timer = setTimeout(tick, PHONE.pollMs({ hidden: document.hidden, pref: prefs.poll, busy: s && s.state !== "idle" && s.state !== "ended",
                                           card: !!(last && last.pending && last.pending.length), quietMs: Date.now() - lastChange,
+                                          sentMs: sentAt ? Date.now() - sentAt : undefined,
                                           rateWaitMs: Math.max(0, rate.waitUntil - Date.now()) }));
 }
 
@@ -2359,7 +2372,8 @@ function foldNode(g) {
 }
 function renderLog(events, open) {
   const view = GTCON.viewFor(PHONE.levelOf(prefs, last && last.settings));
-  const rs = PHONE.rows(events, view, { open: open }).map(revealed);
+  const waiting = !!(last && last.session && last.session.state === "waiting_on_terminal_prompt");
+  const rs = PHONE.rows(events, view, { open: open, waiting: waiting }).map(revealed);
   const log = $("log"), next = {}, keep = [];
   log.setAttribute("data-theme", prefs.theme);
   log.className = prefs.stamps ? "cl ts" : "cl";
