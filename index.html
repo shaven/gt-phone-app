@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4t3ktG/5ervJzjBcep+HHnEMTEjiHNST8s2vM1EPqvQ='; style-src 'sha256-Wa/UlZBum8ryArC1t7bhXWCbeLEoN4Fx8LzuBIWKiYk='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wy/AGpmZC7UzHVqPq5BtVvKboGxsT7Enx7KtzQUhr7o='; style-src 'sha256-fXYaHvalQkPiFuLIiL8jH/C8GUgUkt83sd8mk9oQ64w='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: publish it as is (a public GitHub Pages repository of its own will do). It holds no
      repository name, token or key; the pairing link brings them. A GitHub Enterprise API base (the pairing's "a")
@@ -59,8 +59,9 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 #top { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 #title-box { flex: 1 1 auto; min-width: 0; text-align: center; }
 #title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chips { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 2px; }
-.chip { font-size: 0.72em; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
+.chips { display: flex; gap: 4px; justify-content: safe center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: 0 0 auto; font-size: 0.65em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
   white-space: nowrap; }
 .chip.warn { color: var(--warn); border-color: var(--warn); }
 .chip.alert, .chip.bad { color: var(--bad); border-color: var(--bad); }
@@ -529,7 +530,7 @@ var GTCON = (function () {
     p = Math.round(p);                              // the band follows the number shown
     var n = Math.max(0, Math.min(10, Math.round(p / 10)));
     var count = typeof tokens === "number" && isFinite(tokens) ? tokens : 0;
-    var tone = p >= red || count >= 280000 ? "alert" : p >= yellow || count >= 200000 ? "warn" : "calm";
+    var tone = p >= red || count >= 250000 ? "alert" : p >= yellow || count >= 200000 ? "warn" : "calm";
     return { t: "CONTEXT " + p + "% " + "\u2588".repeat(n) + "\u2591".repeat(10 - n) + (tone === "alert" ? " cut now" : ""),
              tone: tone };
   }
@@ -1318,14 +1319,14 @@ var PHONE = (function () {
     if (!s) { return out; }
     if (prefs.modelChip) { out.push({ k: "model", t: GTCON.modelWord(s.model), tone: "" }); }
     var mc = GTCON.modeChip(s.mode_state || { mode: s.mode }, nowS);
-    out.push({ k: "mode", t: mc.t, tone: mc.tone });
+    out.push({ k: "mode", t: mc.t.split(":")[0], tone: mc.tone });
     if (prefs.ctxChip) {
       // the feed counts agents; the console's chips take a list: only its length is read
       var stats = Object.assign({}, s.stats || {}), n = stats.agents;
       if (typeof n === "number") { stats.agents = { length: n > 0 ? Math.min(Math.floor(n), 999) : 0 }; }
-      GTCON.statChips(stats).forEach(function (c) { out.push(c); });
+      GTCON.statChips(stats).forEach(function (c) { if (c.k === "context") c.t = "cxt: " + s.stats.context_pct + "%"; out.push(c); });
       var u = st.usage || {};
-      if (u.available && typeof u.weekly_pct === "number") { out.push({ k: "weekly", t: "weekly " + u.weekly_pct + "%", tone: u.weekly_pct >= 70 ? "alert" : u.weekly_pct >= 50 ? "warn" : "" }); }
+      if (u.available && typeof u.weekly_pct === "number") { out.push({ k: "weekly", t: "wk " + u.weekly_pct + "%", tone: u.weekly_pct >= 70 ? "alert" : u.weekly_pct >= 50 ? "warn" : "" }); }
     }
     return out;
   }
@@ -1367,7 +1368,7 @@ var PHONE = (function () {
     if (st.client && !scopeAllows(st.client.scopes, "prompt")) { return "This phone was paired without the right to send prompts (pair it again at the Mac with dispatch)."; }
     if (heldWhy(st)) { return heldWhy(st); }
     if (!s) { return "No live session: start one at the Mac."; }
-    if (!s.phone_prompts) { return "Prompts from the phone run in Ask mode only" + (s.why ? " (" + s.why + ")" : "") + "."; }
+    if (!s.phone_prompts) { return "The phone cannot type right now" + (s.why ? " (" + s.why + ")" : "") + "."; }
     if (st.prompts_left === 0) { return "This phone sent its prompts for this hour; try later."; }
     return "";
   }
@@ -2215,7 +2216,7 @@ const CMD = (function () {
     }
     return got.join("\n").trim();
   }
-  function mdNode(text) {
+  function mdNode(text, opts) {
     // what the reader is asked for, and a suggestion, are each drawn apart
     var t = String(text == null ? "" : text).replace(/\r\n/g, "\n"), blocks = [], pos = 0;
     [["need", needPart(t)], ["sug", sectionPart(t, SUG_RE)]].map(function (p) { return { t: p[0], part: p[1], at: p[1] ? t.indexOf(p[1]) : -1 }; })
@@ -2224,7 +2225,7 @@ const CMD = (function () {
         blocks = blocks.concat(mdBlocks(t.slice(pos, p.at)), [{ t: p.t, blocks: mdBlocks(p.part) }]);
         pos = p.at + p.part.length;
       });
-    return mdDraw(pos ? blocks.concat(mdBlocks(t.slice(pos))) : mdBlocks(text));
+    return mdDraw(pos ? blocks.concat(mdBlocks(t.slice(pos))) : mdBlocks(text), 0, opts);
   }
   /* console-need:end */
   return { node: mdNode, need: needPart, isNeed: title => NEED_RE.test(title) };
@@ -2410,7 +2411,7 @@ function renderOutbox() {
     for (const ev of userEvents) {
       const text = PHONE.userText(ev.data).text;
       const seq = typeof ev.seq === "number" ? ev.seq : 0;
-      if (text === o.text && seq > (o.seq || 0)) return false;
+      if (text.trim() === o.text.trim() && seq > (o.seq || 0)) return false;
     }
     return true;
   });
