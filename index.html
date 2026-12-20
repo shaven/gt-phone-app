@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wy/AGpmZC7UzHVqPq5BtVvKboGxsT7Enx7KtzQUhr7o='; style-src 'sha256-fXYaHvalQkPiFuLIiL8jH/C8GUgUkt83sd8mk9oQ64w='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YJsAdgNlxnS5EDEsT5430XxwSe7csRu4YmSFvrOxuH0='; style-src 'sha256-d0MPyFd2ANUT3pszf3vrCc5azNnXgrdeAHu/KRujlEY='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: publish it as is (a public GitHub Pages repository of its own will do). It holds no
      repository name, token or key; the pairing link brings them. A GitHub Enterprise API base (the pairing's "a")
@@ -68,11 +68,6 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 .chip.ok { color: var(--ok); border-color: var(--ok); }
 #conn { font-size: 0.78em; color: var(--muted); padding: 3px 12px; display: flex; gap: 8px; align-items: center;
   justify-content: center; flex-wrap: wrap; }
-#sessbar { display: flex; gap: 6px; overflow-x: auto; padding: 6px 12px; border-bottom: 1px solid var(--line); }
-#sessbar button { flex: 0 0 auto; min-height: 36px; padding: 4px 12px; border-radius: 999px; font-size: 0.85em; max-width: 14em;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#sessbar button[aria-selected="true"] { border-color: var(--accent); font-weight: 700; }
-#sessbar .dot { color: var(--warn); }
 /* notifications (owner ruling 2026-11-21): they bubble up in the upper right corner, over whatever is on screen, and stay
    until dismissed */
 #alerts { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top, 0px) + 56px); right: 8px;
@@ -355,7 +350,6 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
   <div id="conn" role="status"></div>
   <div id="alerts" role="status" hidden></div>
   <div id="hint" role="status" hidden></div>
-  <div id="sessbar" role="tablist" aria-label="Live sessions" hidden></div>
   <div id="terminal" aria-label="Terminal sessions on your Mac" hidden></div>
   <div id="viewing" hidden></div>
   <div id="find" role="search" hidden>
@@ -1074,7 +1068,7 @@ var PHONE = (function () {
     var x = lum(a), y = lum(b);
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   }
-  var SIZES = [14, 15, 16, 17, 18, 20, 22];
+  var SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22];
   function prefsDefaults() {
     var d = { v: PREFS_VERSION, theme: "auto", size: 17, density: "normal", level: "mac", card: "mac", poll: "auto",
              suggTap: "fill", motion: "auto", plain: true, activity: true, modelChip: true, ctxChip: true, stamps: false,
@@ -1785,7 +1779,7 @@ const LOOK_VARS = { fg: [["--c-fg"], ["--fg"]], bg: [["--c-bg"], ["--bg"]], dim:
   hit: [["--c-hit"], []], msg: [["--c-msg"], []],
   ans: [["--c-ans"], []], think: [["--c-think"], []], tool: [["--c-tool"], []], sys: [["--c-sys"], []],
   err: [["--c-err"], []], note: [["--c-note"], []], done: [["--c-done"], []] };
-const LOOK_BARS = ["top", "sessbar", "find", "sugg", "tools", "composer"];
+const LOOK_BARS = ["top", "find", "sugg", "tools", "composer"];
 function paintLook(node, conversation) {
   const on = [], put = (name, v) => { if (v) node.style.setProperty(name, v); else node.style.removeProperty(name); };
   PHONE.TINTS.forEach(id => {
@@ -2576,8 +2570,8 @@ function renderChips() {
   const box = $("chips"); clear(box);
   PHONE.chips(viewing ? null : last, prefs, Date.now() / 1000).forEach(c => box.appendChild(el("span", "chip" + (c.tone ? " " + c.tone : ""), c.t)));
   const s = last && last.session, row = viewing && viewDoc && viewDoc.doc.session;
-  say("title", row ? (row.first_prompt || "session " + String(row.session_id || "").slice(0, 6)) :
-               s ? ((last.sessions || []).filter(x => x.session_id === s.id).map(x => x.first_prompt)[0] || "session " + s.id.slice(0, 6)) : "gt phone");
+  say("title", row ? (row.label || row.first_prompt || "session " + String(row.session_id || "").slice(0, 6)) :
+               s ? ((last.sessions || []).filter(x => x.session_id === s.id).map(x => x.label || x.first_prompt)[0] || "session " + s.id.slice(0, 6)) : "gt phone");
 }
 function renderConn(err) {
   const c = $("conn"); clear(c);
@@ -2660,22 +2654,11 @@ function renderAcks() {
 // Several live sessions at once (like the Claude app): one chip each; the chosen one is what the page shows and the composer
 // writes to. A dot marks a session that is asking you. Shown only when there are two or more.
 function renderSessbar() {
-  const box = $("sessbar"); clear(box);
   const live = (last && Array.isArray(last.sessions) ? last.sessions : []).filter(r => r && r.live);
   if (pendingFocus) {
     const hit = live.filter(r => String(r.session_id || "").indexOf(pendingFocus) === 0)[0];
     if (hit) { pendingFocus = ""; if (!(last.session && last.session.id === hit.session_id)) act("focus", { session: hit.session_id }, null); }
   }
-  box.hidden = viewing || live.length < 2;
-  if (box.hidden) return;
-  live.forEach((r, i) => {
-    const asking = r.status === "asking you";
-    const b = el("button", null, (asking ? "● " : "") + (r.first_prompt ? r.first_prompt.slice(0, 22) : "Session " + (i + 1)));
-    b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", r.focus ? "true" : "false");
-    b.title = (r.status ? r.status + " · " : "") + (r.model || "");
-    b.onclick = () => { if (!r.focus) { act("focus", { session: r.session_id }, null); say("note", "Switching to that session…"); } };
-    box.appendChild(b);
-  });
 }
 // The hint bar's one line: the Mac's own pick for this session (gt_console_hints), sent as its rule and fixed words. The x
 // hides that hint until the pick changes (another hint, or none), as in the console; nothing is sent to the Mac for it.
