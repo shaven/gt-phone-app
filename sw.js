@@ -5,7 +5,7 @@ const CACHE = "gt-phone-v1";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 const TEXT = { "needs-you": "A session is waiting for you", "failed": "A session failed", "finished": "A session finished",
   "stuck": "A session looks stuck", "cap": "Usage or context is high", "idle": "A session is idle",
-  "notice": "Your Mac has a notification", "test": "Push alerts are working" };
+  "notice": "Your Mac has a notification", "test": "Push alerts are working", "reply": "A session replied" };
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -28,7 +28,12 @@ self.addEventListener("push", e => {
   let kind = "";
   try { kind = String(e.data.json().k); } catch (err) { kind = ""; }
   const body = Object.prototype.hasOwnProperty.call(TEXT, kind) ? TEXT[kind] : "Something changed on your Mac";
-  e.waitUntil(self.registration.showNotification("gt", { body: body, icon: "icon-192.png", badge: "icon-192.png", tag: "gt-" + kind, renotify: true }));
+  // An open page is told only that a push came (no kind, no words), so it fetches the sealed feed at once.
+  const tell = self.clients.matchAll({ type: "window", includeUncontrolled: true })
+    .then(list => { for (const c of list) c.postMessage({ gt: "push" }); }).catch(() => {});
+  e.waitUntil(Promise.all([
+    self.registration.showNotification("gt", { body: body, icon: "icon-192.png", badge: "icon-192.png", tag: "gt-" + kind, renotify: true }),
+    tell]));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
