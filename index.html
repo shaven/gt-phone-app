@@ -13,11 +13,12 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B+c4af99ZFvY4anXhCa2dZ3X9x5DrFDfIQkVskhNTPc='; style-src 'sha256-+RUYAp0cb5S92Wyd8tvc22OuncOp7f6ngnY7p1KZa24='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BsouErcT5uBEpYyxdOtaUpdQFK7zFzMlsMG2mRYLQdI='; style-src 'sha256-+RUYAp0cb5S92Wyd8tvc22OuncOp7f6ngnY7p1KZa24='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
-<!-- Static and host-neutral: publish it as is (a public GitHub Pages repository of its own will do). It holds no
-     repository name, token or key; the pairing link brings them. A GitHub Enterprise API base (the pairing's "a")
-     must be added to connect-src above by whoever hosts it. Re-hash script-src and style-src after any edit
+<!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
+     connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
+     and nothing else; the script reads this same list and refuses a pairing link that names another host. Each token
+     is stored with the address it was given for and is sent nowhere else. Re-hash script-src and style-src after any edit
      (tests/test_gt_phone_page.py names the hashes it expects). The block between gtcon-copy markers is the gt
      console's own GTCON code (claude.html), copied verbatim: the same test checks every member is identical. -->
 <style>
@@ -1143,6 +1144,14 @@ var PHONE = (function () {
     return sec < 90 ? sec + " s ago" : sec < 5400 ? Math.round(sec / 60) + " min ago" : Math.round(sec / 3600) + " h ago";
   }
   // The feed's shape, checked before anything renders (it is the Mac's, sealed, but checked all the same).
+  // A finger drag may scroll the whole page when the keyboard is open (iOS lays it over without resizing): allowed
+  // only when something in the chain from the touched element up can itself scroll. -> true when it may move.
+  function dragAllowed(kbOpen, chain) {
+    if (!kbOpen) { return true; }
+    return (Array.isArray(chain) ? chain : []).some(function (n) {
+      return !!n && typeof n.scrollHeight === "number" && typeof n.clientHeight === "number" && n.scrollHeight > n.clientHeight;
+    });
+  }
   function feedOk(st) {
     return !!st && typeof st === "object" && (st.v === 1 || st.v === 2) && typeof st.at === "number" &&
       Array.isArray(st.events || []) && Array.isArray(st.pending || []) && Array.isArray(st.acks || []);
@@ -1669,7 +1678,7 @@ var PHONE = (function () {
            liveStatusWord: liveStatusWord, liveGroups: liveGroups, historyList: historyList, cmdFilter: cmdFilter, pasteWhy: pasteWhy, draftText: draftText,
            MAX_PROMPT: MAX_PROMPT, PREFS_VERSION: PREFS_VERSION, cmdList: cmdList, cmdMatches: cmdMatches, canonical: canonical, PREF_ENUMS: PREF_ENUMS, PREF_BOOLS: PREF_BOOLS, SIZES: SIZES,
            prefsDefaults: prefsDefaults, cleanPrefs: cleanPrefs, levelOf: levelOf, pollMs: pollMs, rateWait: rateWait, ago: ago,
-           feedOk: feedOk, userText: userText, safeHref: safeHref, inline: inline, blocks: blocks, rows: rows, activity: activity, card: card,
+          feedOk: feedOk, dragAllowed: dragAllowed, userText: userText, safeHref: safeHref, inline: inline, blocks: blocks, rows: rows, activity: activity, card: card,
            chips: chips, sessions: sessions, composerWhy: composerWhy, promptCheck: promptCheck, ackWords: ackWords,
            auditWords: auditWords, MAC_SETTABLE: MAC_SETTABLE, macSettingWhy: macSettingWhy, macSettingNow: macSettingNow,
            heldWhy: heldWhy, integrityCard: integrityCard, restoreWords: restoreWords, SCOPE_TYPES: SCOPE_TYPES,
@@ -1683,6 +1692,24 @@ const BRANCH_RE = /^[A-Za-z0-9][A-Za-z0-9._\/-]{0,62}$/;
 // The repository, branch and API base come from the pairing link (its fragment); this page holds none of them.
 const API_DEFAULT = "https://api.github.com";
 const API_RE = /^https:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(\/[A-Za-z0-9._~-]+)*$/;
+// The hosts this copy of the page talks to: GitHub, and the home server its own policy names (the publisher writes that
+// one into connect-src). A policy that cannot be read, or anything in it that is not one https host, means GitHub only.
+const originOf = api => api.split("/").slice(0, 3).join("/").toLowerCase();
+const HOME_ORIGINS = (() => {
+  const meta = typeof document.querySelector === "function" &&
+               document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+  const list = String((meta && meta.getAttribute("content")) || "").split(";")
+    .map(d => d.trim().split(/\s+/)).find(d => d[0] === "connect-src") || [];
+  return list.slice(1).filter(s => /^https:\/\/[A-Za-z0-9.-]+$/.test(s)).map(originOf).filter(o => o !== API_DEFAULT);
+})();
+const githubApi = api => originOf(api) === API_DEFAULT;
+const homeApi = api => HOME_ORIGINS.indexOf(originOf(api)) >= 0;
+// A good server in the config: GitHub ("away": repo, branch and maybe api) or the owner's own Gitea server ("home").
+const fits = (re, v) => typeof v === "string" && re.test(v);
+const awayOk = c => fits(REPO_RE, c.repo) && fits(BRANCH_RE, c.branch) &&
+                    (c.api === undefined || (fits(API_RE, c.api) && githubApi(c.api)));
+const homeOk = h => !!h && fits(API_RE, h.api) && h.api.endsWith("/api/v1") && homeApi(h.api) &&
+                    fits(REPO_RE, h.repo) && fits(BRANCH_RE, h.branch);
 // Each paired phone (client) has its own folder: phone/in/<pair>/ and phone/out/<pair>/ (D2 P5).
 function outPath() { return "phone/out/" + cfg.pair + "/state.json"; }
 const VIEW_PATH_RE = /^phone\/out\/[0-9a-f]{16}\/view-[0-9a-f]{16}\.json$/;
@@ -1710,7 +1737,9 @@ function idb(mode, fn) {
 }
 let K = null, P = null, cfg = null, last = null, viewing = null, viewDoc = null, prefs = PHONE.prefsDefaults();
 let viewCache = {}, retryQ = [];      // the views held per session (a cursor); requests not yet written (same id)
-let sent = {}, outbox = [], etag = "", rate = { left: null, waitUntil: 0 }, timer = null, lastHello = 0, lastChange = Date.now();
+let sent = {}, outbox = [], etag = "", timer = null, lastHello = 0, lastChange = Date.now();
+const rates = { away: { left: null, waitUntil: 0 }, home: { left: null, waitUntil: 0 } };   // each server's own
+let onServer = "away", rate = rates.away;                    // the server in use, and its rate record
 let rowsSeen = {}, ansOpen = {}, cardsShown = {}, cardLocked = {}, cardPicks = {}, wake = null, turnWas = "", sheetOpen = "";
 let reveal = {}, revealTimer = null;
 // The sessions' files read ahead, in this page's memory only: what was last tried per session ({pair, newest, at}),
@@ -1882,44 +1911,85 @@ function applyPrefs() {
   LOOK_BARS.forEach(id => paintLook($(id), false));
 }
 
-// ---- GitHub (the token stays in this browser; requests omit credentials and referrer)
+// ---- the two servers (the tokens stay in this browser; requests omit credentials and referrer, and follow no redirect)
+// A token is used only when the address it was stored for is the address of the server called: a crafted pairing link
+// that names another address gets no stored token.
+function setToken(api, token) {
+  store.del("token"); store.set("token.api", api);
+  if (store.get("token.api") === api) store.set("token", token);     // never a token beside another server's address
+}
+function server(name) {
+  if (name === "home") {
+    const h = cfg.home;
+    if (!h) return null;
+    let t = null;
+    try { t = JSON.parse(store.get("home.token") || "null"); } catch (e) { t = null; }
+    return { title: "The home server", api: h.api, repo: h.repo, branch: h.branch,
+             token: t && t.api === h.api && typeof t.token === "string" ? t.token : "",
+             noToken: "no token for the home server on this phone (Settings, Home server)" };
+  }
+  if (!cfg.repo) return null;
+  const api = cfg.api || API_DEFAULT;
+  return { title: "GitHub", api: api, repo: cfg.repo, branch: cfg.branch,
+           token: store.get("token.api") === api ? store.get("token") : "",
+           noToken: "no GitHub token on this phone (Settings, Change token)" };
+}
+function useServer() { onServer = cfg.repo ? "away" : "home"; rate = rates[onServer]; }
 function rateHeaders(r) {
   const g = k => (r.headers && r.headers.get) ? r.headers.get(k) : null;
   return { remaining: g("x-ratelimit-remaining"), reset: g("x-ratelimit-reset"), retryAfter: g("retry-after") };
 }
 async function gh(method, path, body, extra) {
-  const token = store.get("token");
-  if (!token) throw new Error("no GitHub token on this phone (Settings, Change token)");
-  if (Date.now() < rate.waitUntil) throw new Error("GitHub asked us to wait; trying again " + PHONE.ago((Date.now() - rate.waitUntil) / -1000).replace(" ago", "") + " from now");
-  const url = (cfg.api || API_DEFAULT) + "/repos/" + cfg.repo + "/contents/" + path +
-              (method === "GET" ? "?ref=" + encodeURIComponent(cfg.branch) : "");
-  const headers = { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
-                    "X-GitHub-Api-Version": "2022-11-28" };
-  if (extra && extra.etag) headers["If-None-Match"] = extra.etag;
-  const r = await fetch(url, { method: method, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
+  const name = (extra && extra.on) || onServer, home = name === "home", sv = server(name), rt = rates[name];
+  if (!sv) throw new Error((home ? "the home server" : "GitHub") + " is not set up on this phone");
+  const typed = extra && extra.typed, token = typed && typed.api === sv.api ? typed.token : sv.token;
+  if (!token) throw new Error(sv.noToken);
+  if (Date.now() < rt.waitUntil) throw new Error(sv.title + " asked us to wait; trying again " + PHONE.ago((Date.now() - rt.waitUntil) / -1000).replace(" ago", "") + " from now");
+  const url = sv.api + "/repos/" + sv.repo + "/contents/" + path +
+              (method === "GET" ? "?ref=" + encodeURIComponent(sv.branch) : "");
+  const headers = { "Authorization": "Bearer " + token };
+  if (home) {                                                  // Gitea's CORS list allows these two headers only
+    if (body) headers["Content-Type"] = "application/json";
+  } else {
+    headers["Accept"] = "application/vnd.github+json"; headers["X-GitHub-Api-Version"] = "2022-11-28";
+    if (extra && extra.etag) headers["If-None-Match"] = extra.etag;
+  }
+  if (extra) extra.asked = true;                              // from here on the server may have done it, whatever comes back
+  const r = await fetch(url, { method: method, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
                                headers: headers, body: body ? JSON.stringify(body) : undefined,
                                signal: extra && extra.signal });
   const h = rateHeaders(r);
-  if (h.remaining !== null && h.remaining !== undefined) rate.left = Number(h.remaining);
+  if (!home && h.remaining !== null && h.remaining !== undefined) rt.left = Number(h.remaining);
   const wait = PHONE.rateWait(r.status, h, Date.now());
-  if (wait && (r.status === 403 || r.status === 429)) rate.waitUntil = Date.now() + wait;
+  if (wait && (r.status === 429 || (r.status === 403 && !home))) rt.waitUntil = Date.now() + wait;   // home sends no rate headers: its 403 is an error
   if (r.status === 304) return { notModified: true };
   if (method === "GET" && r.status === 404) return null;
-  if (!r.ok) throw new Error("GitHub answered " + r.status);
+  if (!r.ok) { const e = new Error(sv.title + " answered " + r.status); e.status = r.status; throw e; }
   const out = await r.json();
-  if (out && typeof out === "object" && r.headers && r.headers.get) out.__etag = r.headers.get("etag") || "";
+  if (home && out && typeof out === "object") {                // the file's version is its sha; the page compares it itself
+    out.__etag = typeof out.sha === "string" ? out.sha : "";
+    if (method === "GET" && out.__etag && extra && extra.etag === out.__etag) return { notModified: true };
+  } else if (out && typeof out === "object" && r.headers && r.headers.get) out.__etag = r.headers.get("etag") || "";
   return out;
 }
 function stdB64(bytes) { let s = ""; bytes.forEach(b => { s += String.fromCharCode(b); }); return btoa(s); }
 function fromContents(r) { return unb64u(String(r.content || "").replace(/\s/g, "").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")); }
-// GitHub answers 409 when two commits reach the branch at the same moment (this phone and the Mac relay both write
+// A server answers 409 when two commits reach the branch at the same moment (this phone and the Mac relay both write
 // to it). A request file is a new path, so trying again is safe; only a 409 is retried, a few times, with a short gap.
-async function putFile(path, bytes) {
-  const body = { message: "gt phone", content: stdB64(bytes), branch: cfg.branch };
+// `req` is the request a retry sends again with the same bytes. Once a try of it got no clear answer, it may be there:
+// a 422 from that server then means it is. Any other 422 is a refusal, and nothing was written. Never for a pairing file:
+// its path is the same on each try but its key is not. `typed`: a token not stored yet, for its own address only.
+const REQUEST_PATH_RE = /^phone\/in\/[0-9a-f]{16}\/[0-9a-f]+\.json$/;
+async function putFile(path, bytes, on, req, typed) {
+  const name = on || onServer, sv = server(name);              // every try goes to the same server
+  const body = { message: "gt phone", content: stdB64(bytes), branch: sv ? sv.branch : "" };
   for (let n = 0; ; n++) {
-    try { return await gh("PUT", path, body); }
+    const call = { on: name, typed: typed };
+    try { return await gh(name === "home" ? "POST" : "PUT", path, body, call); }
     catch (e) {
-      if (n >= 3 || !/answered 409\b/.test(String(e && e.message))) throw e;
+      if (req && req.unclear === name && e && e.status === 422 && REQUEST_PATH_RE.test(path)) return null;
+      if (req && call.asked && !(e && e.status >= 400 && e.status < 500)) req.unclear = name;
+      if (n >= 3 || !e || e.status !== 409) throw e;
       await new Promise(res => setTimeout(res, 300 + Math.random() * 500 + n * 400));
     }
   }
@@ -1931,8 +2001,17 @@ async function startPairing(frag) {
   try { p = JSON.parse(dec.decode(unb64u(frag))); } catch (e) { p = null; }
   history.replaceState(null, "", location.pathname);           // the secret leaves the address bar at once
   if (!p || p.v !== 1 || !REPO_RE.test(p.r || "") || !BRANCH_RE.test(p.b || "") || !/^[0-9a-f]{16}$/.test(p.p || "") ||
-      (p.a !== undefined && !API_RE.test(p.a))) {
+      (p.a !== undefined && !fits(API_RE, p.a)) || (p.h !== undefined && !(p.h && fits(API_RE, p.h.a)))) {
     show("unpaired"); say("unpaired-why", "That pairing link is not one this page can read."); return;
+  }
+  // Refused before anything is shown, asked for or sent: a link may name GitHub and this page's home server only.
+  const other = p.a !== undefined && !githubApi(p.a) ? p.a : p.h && !homeApi(p.h.a) ? p.h.a : "";
+  if (other) {
+    show("unpaired");
+    say("unpaired-why", "Not paired: this link names another server, " + other.split("/")[2] + ". This page connects " +
+        "only to GitHub and the home server it was published for, so nothing was sent. If that is your home server, " +
+        "publish the page again from the Mac and make a new link.");
+    return;
   }
   show("pairing");
   say("pair-repo", "Repository " + p.r + ", branch " + p.b + (p.a ? ", API " + p.a : ""));
@@ -1940,22 +2019,23 @@ async function startPairing(frag) {
     $("pair-go").disabled = true;
     try {
       const name = ($("pair-name").value || "phone").replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 32) || "phone";
-      const token = $("pair-token").value.trim();
-      if (token) store.set("token", token);
-      $("pair-token").value = "";
+      const token = $("pair-token").value.trim(), api = p.a || API_DEFAULT;
       const rawK = unb64u(p.k);
       const aes = await crypto.subtle.importKey("raw", rawK, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
       const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
       cfg = { repo: p.r, branch: p.b, pair: p.p, name: name };
       if (p.a) cfg.api = p.a;
+      useServer();
       const pubText = b64u(new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey)));
       const passkey = await passkeyCreate(p.p, pubText, name);
       cfg.cred = passkey.cred_id;
       const req = await makePairRequest(aes, kp, p.p, name, Date.now(), passkey);
-      await putFile(req.path, req.bytes);
+      await putFile(req.path, req.bytes, null, null, token ? { api: api, token: token } : null);
+      $("pair-token").value = "";
       const code = await confirmCode(rawK, p.p, req.pub);
       rawK.fill(0);
       await idb("readwrite", st => { st.put(aes, "K"); st.put(kp.privateKey, "P"); });
+      if (token) setToken(api, token);                         // only now: a pairing that failed changes nothing stored
       store.set("cfg", JSON.stringify(cfg));
       say("pair-code", code.slice(0, 3) + " " + code.slice(3));
       $("pair-code-box").hidden = false;
@@ -1963,7 +2043,8 @@ async function startPairing(frag) {
       $("pair-next").hidden = false;
       $("pair-continue").onclick = () => { location.reload(); };
     } catch (e) {
-      say("pair-msg", "Pairing failed: " + e.message);
+      say("pair-msg", "Pairing failed: " + e.message +
+          (e.status === 422 ? ". This link may be used already: make a new link at the Mac." : ""));
       $("pair-go").disabled = false;
     }
   };
@@ -1975,7 +2056,7 @@ function show(which) { ["pairing", "unpaired", "app"].forEach(s => { $(s).hidden
 // its lifetime ends: the Mac's receipts make a retry safe (it never runs twice).
 async function send(type, fields, extra) {
   const r = await makeRequest(K, P, cfg.pair, type, fields, Date.now(), extra && extra.rid);
-  try { await putFile(r.path, r.bytes); }
+  try { await putFile(r.path, r.bytes, null, r); }
   catch (e) {
     if (type === "hello" || type === "presence" || (extra && extra.noRetry)) throw e;
     retryQ.push({ r: r, until: Date.now() + REQUEST_LIFE_S * 1000 });
@@ -1993,7 +2074,7 @@ async function flushRetries() {
   const keep = [];
   for (const q of retryQ) {
     if (Date.now() > q.until) continue;                       // past its lifetime: the Mac would refuse it anyway
-    try { await putFile(q.r.path, q.r.bytes); if (sent[q.r.id]) delete sent[q.r.id].queued; lastChange = Date.now(); }
+    try { await putFile(q.r.path, q.r.bytes, null, q.r); if (sent[q.r.id]) delete sent[q.r.id].queued; lastChange = Date.now(); }
     catch (e) { keep.push(q); }
   }
   retryQ = keep;
@@ -3221,6 +3302,22 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener("resize", fitKeyboard);
   window.visualViewport.addEventListener("scroll", fitKeyboard);
 }
+// With the keyboard open, a finger drag must not move the whole page (the box would slide to the top and leave an
+// empty space under it): it is stopped unless something from the touched element up can itself scroll.
+if (document.addEventListener) {
+  document.addEventListener("touchmove", e => {
+    const chain = [];
+    let n = e && e.target;
+    while (n && n !== document.body) { chain.push(n); n = n.parentNode; }
+    if (!PHONE.dragAllowed($("app").classList.contains("kb"), chain)) e.preventDefault();
+  }, { passive: false });
+}
+// Safari may also scroll the page itself while the keyboard is open: hold it at the top.
+if (window.addEventListener) {
+  window.addEventListener("scroll", () => {
+    if ($("app").classList.contains("kb") && window.scrollTo) window.scrollTo(0, 0);
+  }, { passive: true });
+}
 // ---- following the bottom
 let stick = true;                    // the person is at the bottom (set by their own scrolling only)
 function toBottom() { const sc = $("scroll"); stick = true; sc.scrollTop = sc.scrollHeight; $("jump").hidden = true; }
@@ -4079,11 +4176,12 @@ function openSettings(refresh) {
   pushControls(b);
   b.appendChild(el("h3", null, "This phone"));
   b.appendChild(ro("Name", (cfg && cfg.name) || "phone"));
-  b.appendChild(ro("Repository", cfg ? cfg.repo + " (" + cfg.branch + ")" : ""));
+  const sv = cfg && server(onServer);
+  b.appendChild(ro("Repository", sv ? sv.repo + " (" + sv.branch + ")" : ""));
   b.appendChild(ro("GitHub requests left this hour", rate.left === null ? "not known yet" : String(rate.left)));
   b.appendChild(ro("Screen wake lock", navigator.wakeLock ? "available" : "not available in this browser: keep the page open"));
   const tok = el("button", "srow", "Change the GitHub token"); tok.type = "button";
-  tok.onclick = () => { const t = prompt("New GitHub token (fine-grained, contents read and write on that one repository)"); if (t && t.trim()) { store.set("token", t.trim()); say("note", "Token changed."); } };
+  tok.onclick = () => { const t = prompt("New GitHub token (fine-grained, contents read and write on that one repository)"); if (t && t.trim()) { setToken((cfg && cfg.api) || API_DEFAULT, t.trim()); say("note", store.get("token") === t.trim() ? "Token changed." : "The token was not saved: this browser's storage refused it."); } };
   const clr = el("button", "srow", "Clear local data (keeps the pairing)"); clr.type = "button";
   clr.onclick = () => { if (!confirm("Clear this phone's settings, draft and saved feed? The pairing stays.")) return; clearLocal(); };
   const fgt = el("button", "srow danger", "Forget this pairing"); fgt.type = "button";
@@ -4263,12 +4361,20 @@ async function main() {
     $("paste-link").value = "";
     if (p) startPairing(p[1]); else $("unpaired-why").textContent = "That is not a pairing link.";
   };
+  let kept = null;
+  try { kept = JSON.parse(store.get("cfg") || "null"); } catch (e) { kept = null; }
+  if (!kept || typeof kept !== "object") kept = null;
+  // A token from before addresses were stored belongs to the server of the pairing it was used with. Settled before a
+  // pairing link is read: the link must not decide it.
+  if (store.get("token") && !store.get("token.api")) store.set("token.api", String((kept && kept.api) || API_DEFAULT));
   const m = /#gt-phone=([A-Za-z0-9_-]+)$/.exec(location.hash || "");
   if (m) return startPairing(m[1]);
-  try { cfg = JSON.parse(store.get("cfg") || "null"); } catch (e) { cfg = null; }
+  cfg = kept;
   if (cfg) { K = await idb("readonly", st => st.get("K")); P = await idb("readonly", st => st.get("P")); }
-  if (!cfg || !K || !P || !REPO_RE.test(cfg.repo) || !BRANCH_RE.test(cfg.branch) || !/^[0-9a-f]{16}$/.test(cfg.pair || "") ||
-      (cfg.api !== undefined && !API_RE.test(cfg.api))) { show("unpaired"); return; }
+  if (cfg && !homeOk(cfg.home)) delete cfg.home;                // a bad server is ignored for this visit
+  if (cfg && !awayOk(cfg)) { delete cfg.repo; delete cfg.branch; delete cfg.api; }
+  if (!cfg || !K || !P || !/^[0-9a-f]{16}$/.test(cfg.pair || "") || !(cfg.repo || cfg.home)) { show("unpaired"); return; }
+  useServer();
   show("app");
   wire();
   try { removed = JSON.parse(store.get("removed") || "{}"); } catch (e) { removed = {}; }
