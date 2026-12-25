@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B+c4af99ZFvY4anXhCa2dZ3X9x5DrFDfIQkVskhNTPc='; style-src 'sha256-/BjNSj9ctFl9VXq5O4DwHvhc1Zt1us9AqrXJ0pja++I='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B+c4af99ZFvY4anXhCa2dZ3X9x5DrFDfIQkVskhNTPc='; style-src 'sha256-+RUYAp0cb5S92Wyd8tvc22OuncOp7f6ngnY7p1KZa24='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: publish it as is (a public GitHub Pages repository of its own will do). It holds no
      repository name, token or key; the pairing link brings them. A GitHub Enterprise API base (the pairing's "a")
@@ -212,8 +212,17 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
   padding: 1px 4px; border-radius: 4px; }
 .md hr { border: 0; border-top: 1px solid var(--line); }
 .md a { color: var(--accent); }
-.md table { border-collapse: collapse; display: block; overflow-x: auto; font-size: 0.9em; }
-.md td, .md th { border: 1px solid var(--line); padding: 3px 6px; }
+/* tables (owner requirement, all phone apps): never squeezed to the screen. Every table the page draws (answers,
+   cards, lists) is its own box that may be wider than the view and scrolls sideways; columns keep a readable
+   minimum width and words are never broken mid-word. The page itself never scrolls sideways (body, #scroll). */
+table, .md table, .cl table, .card table, .sheet table { display: block; width: auto; max-width: 100%; overflow-x: auto;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; border-collapse: collapse; table-layout: auto;
+  overflow-wrap: normal; word-break: normal; hyphens: manual; }
+td, th, .md td, .md th, .cl td, .cl th, .card td, .card th, .sheet td, .sheet th { min-width: 8em; overflow-wrap: normal;
+  word-break: normal; hyphens: manual; vertical-align: top; text-align: left; }
+th, .md th, .cl th, .card th, .sheet th { white-space: nowrap; }
+.md table { font-size: 0.9em; }
+td, th { border: 1px solid var(--line); padding: 3px 6px; }
 .codebox { position: relative; margin: 0.5em 0; background: var(--code); border: 1px solid var(--line); border-radius: 10px; }
 .codebox .bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.75em;
   color: var(--muted); padding: 0 4px 0 10px; border-bottom: 1px solid var(--line); }
