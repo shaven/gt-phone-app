@@ -1,7 +1,7 @@
 // gt phone service worker: keeps the page openable offline and shows push alerts. A push carries only a kind;
 // the words are fixed here, so nothing a push says is ever drawn.
 "use strict";
-const CACHE = "gt-phone-v1";
+const CACHE = "gt-phone-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 const TEXT = { "needs-you": "A session is waiting for you", "failed": "A session failed", "finished": "A session finished",
   "stuck": "A session looks stuck", "cap": "Usage or context is high", "idle": "A session is idle",
@@ -14,15 +14,48 @@ self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("gt-phone-") && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-// Network first, so a published update is seen at once; the copy is used only when there is no network. Only this
-// site's own files: GitHub API calls are never touched or kept.
+// Stored copy first, so the page opens at once; the newer copy is fetched behind it and used on the next opening.
+// Only this site's own fixed list of files is ever answered or kept, and always under its bare path (no query,
+// no hash): GitHub API calls, feed files and anything else are never touched or stored.
+const ROOT = new URL("./", self.location).pathname;
+const KEYS = new Set(SHELL.map(u => new URL(u, self.location).pathname));
+function sameBytes(a, b) {
+  if (a.byteLength !== b.byteLength) return false;
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+  return true;
+}
+// Fetches the newer copy of one listed file. Only a plain 200 answer from this origin replaces the stored copy;
+// a failed fetch gives nothing and changes nothing. Open windows are told when the stored copy changed.
+async function refresh(key) {
+  let net;
+  try { net = await fetch(self.location.origin + key, { cache: "no-cache", credentials: "same-origin" }); }
+  catch (err) { return undefined; }
+  if (net.status !== 200 || net.type !== "basic" || net.redirected) return net;
+  try {
+    const copy = net.clone(), probe = net.clone();
+    const c = await caches.open(CACHE);
+    const old = await c.match(key, { ignoreSearch: true });
+    const fresh = await probe.arrayBuffer();
+    const had = old ? await old.arrayBuffer() : null;
+    if (had && sameBytes(fresh, had)) return net;
+    await c.put(key, copy);
+    if (had) {
+      const list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const w of list) w.postMessage({ gt: "page" });
+    }
+  } catch (err) { /* the stored copy stays as it was */ }
+  return net;
+}
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.origin !== self.location.origin || !u.pathname.startsWith(new URL("./", self.location).pathname)) return;
-  e.respondWith(fetch(e.request).then(r => {
-    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(u.pathname, copy)); }
-    return r;
-  }).catch(() => caches.match(u.pathname, { ignoreSearch: true }).then(hit => hit || caches.match("./"))));
+  if (e.request.method !== "GET" || u.origin !== self.location.origin || !KEYS.has(u.pathname)) return;
+  const key = u.pathname;
+  const newer = refresh(key);
+  e.waitUntil(newer);
+  e.respondWith(caches.open(CACHE).then(c => c.match(key, { ignoreSearch: true }))
+    .then(hit => hit || newer.then(r => r || caches.match(ROOT, { ignoreSearch: true })))
+    .then(r => r || Response.error()));
 });
 self.addEventListener("push", e => {
   let kind = "";
