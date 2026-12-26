@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Lpf7k8kLA9w/HIB5f8Z80QS/tvJadU3qMLwiFtY/coI='; style-src 'sha256-BTt8rWxF2OTJQnVRUL5mevEgFziEf4sXfGAUcRbp92U='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6b8kVTX0DI4PY1Ma6r0LL8/fDrwCVi6h6Vu1/SC9bJM='; style-src 'sha256-tsXVTbLxnp7t+ZCPfLvZsMeQgqs/aGfdkaNFspecegI='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -171,6 +171,17 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 /* console-rows:end */
 .srow { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #active { max-height: 40vh; overflow-y: auto; padding: 0 12px; }
+/* A home-screen app on iOS measures 100% one status bar short (dead space under the box), and fades what sits just
+   under the status bar: use the whole screen and give the header air (owner 2026-12-26). */
+@media (display-mode: standalone) {
+  html, body, #app:not(.kb) { height: 100vh; }
+  #top { padding-top: 28px; }
+  #app:not(.kb) #composer { padding-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 14px)); }
+}
+.menurow { display: flex; align-items: flex-start; flex: 0 0 auto; }
+.menurow #menu { flex: 1 1 auto; min-width: 0; }
+#b-quick { flex: 0 0 auto; border: 0; background: none; color: inherit; font: inherit; min-height: 44px; padding: 0 14px; }
+#sugg:not(.open) { display: none; }
 /* the console's "need from you" and suggestion boxes, folds and folded-row indent (copied by dev/sync_phone_page.py) */
 /* console-extra:begin */
 /* what the reader is asked to give: a left bar, so it is never missed. --c-need, --c-need-item, --c-sug and --c-ver
@@ -384,6 +395,7 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
     <button id="b-refresh" class="icon" type="button" aria-label="Refresh">&#8635;</button>
     <div id="b-sessions" role="button" tabindex="0" aria-label="Sessions"><div id="title">gt phone</div><div id="chips" class="chips"></div></div>
     <button id="b-live" type="button" aria-label="GT Live" hidden>GT Live</button>
+    <span id="ring"></span>
     <button id="b-settings" class="icon" type="button" aria-label="Settings">&#8943;</button>
   </header>
   <div id="conn" role="status"></div>
@@ -408,11 +420,14 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
   </main>
   <button id="jump" type="button" hidden aria-label="Jump to the newest message">&#8595;</button>
   <div id="activity" role="status"></div>
+  <div class="menurow">
   <details id="menu">
     <summary aria-label="Menu: the other sessions">&#9776; Other sessions</summary>
     <div id="active" aria-label="Active sessions"></div>
     <div id="terminal" aria-label="Terminal sessions on your Mac" hidden></div>
   </details>
+  <button id="b-quick" type="button" aria-expanded="false" hidden>Quick buttons &#9656;</button>
+  </div>
   <details id="qa" hidden>
     <summary>Quick ask</summary>
     <p class="muted">One question to a local or Claude model, outside every session.</p>
@@ -3147,7 +3162,9 @@ function drawCircle(box) {
 function renderChips() {
   const box = $("chips"); clear(box);
   PHONE.chips(viewing ? null : last, prefs, Date.now() / 1000).forEach(c => box.appendChild(el("span", "chip" + (c.tone ? " " + c.tone : ""), c.t)));
-  if (prefs.circle) drawCircle(box);
+  const ring = $("ring") || box;
+  if (ring !== box) clear(ring);
+  if (prefs.circle) drawCircle(ring);
   if (viewing && prefs.ctxChip && !prefs.circle) {
     const vf = feedRow(viewing), pct = vf ? vf.context_pct : null;
     if (typeof pct === "number" && isFinite(pct)) {
@@ -3251,6 +3268,7 @@ function renderActivity() {
   const words = !viewing && prefs.activity && last ? statusWords() : "";
   a.textContent = words; a.hidden = !words;
 }
+let quickOpen = false;
 function renderSugg() {
   const box = $("sugg"); clear(box);
   const canSend = !viewing && last && last.session && last.session.phone_prompts;
@@ -3258,6 +3276,14 @@ function renderSugg() {
   const list = hits.length ? hits.map(h => ({ label: h.c, prompt: h.c + " ", cmd: true, d: h.d }))
     : (canSend && prefs.sugg && !$("input").value && last.session.state === "idle" ? (last.suggestions || []) : []);
   box.hidden = !list.length;
+  box.className = quickOpen || hits.length ? "sugg open" : "sugg";
+  const q = $("b-quick");
+  if (q) {
+    q.hidden = !list.length || !!hits.length;
+    q.textContent = quickOpen ? "Close \u25be" : "Quick buttons \u25b8";
+    q.setAttribute("aria-expanded", String(quickOpen));
+    q.onclick = () => { quickOpen = !quickOpen; renderSugg(); };
+  }
   list.forEach(s => {
     const b = el("button", null, s.label); b.type = "button"; b.setAttribute("aria-label", (s.cmd ? "Command: " + s.d + " " : "Suggestion: ") + s.prompt);
     b.onclick = () => {
@@ -4166,7 +4192,7 @@ function openSessionInfo(r) {
   const b = $("sheet-body"); clear(b);
   const f = feedRow(r.sid) || {};
   [["Kind", f.terminal ? "Terminal" : "Console"], ["State", r.promptable ? "live" : r.stateWord], ["Doing", f.status],
-   ["Model", r.model], ["Context", typeof f.context_pct === "number" ? f.context_pct + "%" : ""],
+   ["Mode", r.preset], ["Model", r.model], ["Context", typeof f.context_pct === "number" ? f.context_pct + "%" : ""],
    ["Started", r.started], ["Ended", r.live ? "" : r.ended], ["First message", f.first_prompt], ["Id", String(r.sid).slice(0, 8)]]
     .forEach(x => { if (x[1]) b.appendChild(el("p", "muted", x[0] + ": " + x[1])); });
   if (can("rename")) {
@@ -4176,6 +4202,8 @@ function openSessionInfo(r) {
     save.onclick = () => { closeSheet(); act("rename", { session: r.sid, label: name.value.trim() }, null); };
     b.appendChild(name); b.appendChild(save);
   }
+  sessionExtras(b, r);
+  if (r.sid === shownSid()) return;
   const open = el("button", "srow", "Open this session"); open.type = "button";
   open.onclick = () => openRow(r);
   b.appendChild(open);
@@ -4202,6 +4230,27 @@ function renderActive() {
       box.appendChild(btn);
     });
   });
+}
+function openInfo() {
+  const sid = shownSid(), r = sessionRows().filter(x => x.sid === sid)[0];
+  if (r) openSessionInfo(r); else openSessions();
+}
+// What the header chips say, in full, and for the open session the model and effort it can be changed to.
+function sessionExtras(b, r) {
+  const s = last && last.session;
+  if (!s || r.sid !== s.id) return;
+  PHONE.chips(last, prefs, Date.now() / 1000).forEach(c => b.appendChild(el("p", "muted", c.t)));
+  const u = last.usage || {};
+  if (u.available) b.appendChild(el("p", "muted", "Week " + u.weekly_pct + "%" + (typeof u.five_hour === "number" ? " \u00b7 5-hour " + u.five_hour + "%" : "")));
+  if (!can("model_set")) return;
+  const set = (model, effort) => { closeSheet(); act("model_set", { session: s.id, model: model, effort: effort }, null); };
+  const add = (title, rows) => {
+    b.appendChild(el("h3", null, title));
+    rows.forEach(x => { const n = el("button", "srow", x[0]); n.type = "button"; n.onclick = () => set(x[1], x[2]); b.appendChild(n); });
+  };
+  const models = last.start && Array.isArray(last.start.models) ? last.start.models.filter(m => m && typeof m.id === "string").slice(0, 8) : [];
+  if (models.length) add("Change model", models.map(m => [String(m.label || m.id), m.id, ""]));
+  add("Change effort", ["low", "medium", "high"].map(e => [e, "", e]));
 }
 function openSessions(redraw) {
   // used directly as a click handler, so only an explicit true means "redraw in place"
@@ -4489,9 +4538,11 @@ function macControl(key, label, set) {
 }
 function ro(label, value) { const r = el("div", "ro"); r.appendChild(el("span", null, label)); r.appendChild(el("span", null, value)); return r; }
 function openSettings(refresh) {
-  if (!refresh) openSheet("settings", "Settings");
+  if (!refresh) openSheet("settings", "Menu");
   lookDrawn = lookSig();
   const b = $("sheet-body"); clear(b);
+  const ls = el("button", "srow", "Sessions and session actions"); ls.type = "button"; ls.id = "m-sessions"; ls.onclick = () => openSessions(); b.appendChild(ls);
+  if (PHONE.startSheet(last).ok) { const ns = el("button", "srow", "New session"); ns.type = "button"; ns.id = "m-new"; ns.onclick = openStart; b.appendChild(ns); }
   if (quickAskReady()) { const qb = el("button", "srow", "Quick ask"); qb.type = "button"; qb.onclick = showQuickAsk; b.appendChild(qb); }
   SETTINGS.forEach(s => {
     if (s.length === 1) { if (s[0] === "Behaviour") appearance(b); b.appendChild(el("h3", null, s[0])); }
@@ -4637,8 +4688,8 @@ function wire() {
   });
   wireInput();
   $("input").addEventListener("keydown", e => { if (prefs.enterSends && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrompt(); } });
-  $("b-sessions").onclick = openSessions;
-  $("b-sessions").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSessions(); } });
+  $("b-sessions").onclick = openInfo;
+  $("b-sessions").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openInfo(); } });
   $("b-settings").onclick = () => openSettings(false);
   $("sheet-close").onclick = closeSheet;
   $("b-live").onclick = openLive;
