@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6b8kVTX0DI4PY1Ma6r0LL8/fDrwCVi6h6Vu1/SC9bJM='; style-src 'sha256-tsXVTbLxnp7t+ZCPfLvZsMeQgqs/aGfdkaNFspecegI='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdKEMczzm+VygzLyNmdYYtYWOQR2b7CIUDxzuuDzQ6E='; style-src 'sha256-ip/2EsIJdooY57xMxhxUa0eGc40xYC0k+X9XRTmJJ84='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -179,9 +179,19 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
   #app:not(.kb) #composer { padding-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 14px)); }
 }
 .menurow { display: flex; align-items: flex-start; flex: 0 0 auto; }
-.menurow #menu { flex: 1 1 auto; min-width: 0; }
+.menurow #menu { flex: 1 1 auto; min-width: 0; margin: 0; }
+.menurow #menu > summary, #b-quick { box-sizing: border-box; font: inherit; height: 44px; line-height: 44px; margin: 0; }
+.menurow #menu > summary { padding: 0 12px; }
 #b-quick { flex: 0 0 auto; border: 0; background: none; color: inherit; font: inherit; min-height: 44px; padding: 0 14px; }
 #sugg:not(.open) { display: none; }
+.info { display: grid; grid-template-columns: max-content 1fr; margin: 8px 0; padding: 4px 14px; border: 1px solid var(--line); border-radius: 14px; }
+.info dt, .info dd { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.info dt { color: var(--muted); padding-right: 16px; }
+.info dd { text-align: right; overflow-wrap: anywhere; font-weight: 600; }
+.info > :nth-last-child(-n+2) { border-bottom: 0; }
+.infofirst { margin: 8px 0; padding: 10px 14px; border-left: 3px solid var(--accent); color: var(--muted); overflow-wrap: anywhere; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.pills .pill { min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line); }
 /* the console's "need from you" and suggestion boxes, folds and folded-row indent (copied by dev/sync_phone_page.py) */
 /* console-extra:begin */
 /* what the reader is asked to give: a left bar, so it is never missed. --c-need, --c-need-item, --c-sug and --c-ver
@@ -208,6 +218,10 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .cl .cl-row.cl-grp { align-items: center; }   /* so the dot stays level with that taller button */
 .cl [data-g]::before { content: attr(data-g); }
 .cl-dim { color: var(--c-dim); }
+button.thumb { display: block; width: auto; min-width: 0; min-height: 0; margin: 4px 0 0; padding: 2px; }
+button.thumb canvas { display: block; max-width: 160px; max-height: 120px; border-radius: 4px; }
+button.imgview { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100%; margin: 0; padding: 8px; border: 0; border-radius: 0; background: rgba(0, 0, 0, 0.9); }
+button.imgview canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
 /* the phone's older words for colour, answered by the console's inside the conversation */
 .cl { --fg: var(--c-fg); --muted: var(--c-dim); --line: var(--c-line); --code: var(--c-panel); --accent: var(--c-acc);
   background: var(--c-bg); color: var(--c-fg); padding: 6px 0.75rem; flex: none; }
@@ -1298,6 +1312,7 @@ var PHONE = (function () {
       if (e.kind === "user") {
         var said = userText(d);
         r.who = "You"; r.text = said.text; r.source = said.source;
+        if (Array.isArray(d.thumbs)) { r.thumbs = d.thumbs; }
       } else if (e.kind === "assistant_text") {
         var t = String(d.text || "");
         if (view.show && view.show.stamps === false) { t = GTCON.stripStamp(t); }
@@ -2645,11 +2660,50 @@ function detailNodes(e) {
   }
   return out;
 }
+// ---- a picture sent with a message: a small copy from the Mac, drawn on a canvas (the page's img-src stays 'self');
+// a tap opens it over the whole page, another tap closes it
+function pictureBlob(t) {
+  if (!t || !/^image\/(png|jpeg|gif|webp)$/.test(t.m) || typeof t.d !== "string" || !/^[A-Za-z0-9+\/]+={0,2}$/.test(t.d)) return null;
+  let bin = "";
+  try { bin = atob(t.d); } catch (e) { return null; }
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: t.m });
+}
+async function drawPicture(canvas, blob) {
+  if (typeof createImageBitmap !== "function") return;
+  const bmp = await createImageBitmap(blob);
+  canvas.width = bmp.width; canvas.height = bmp.height;
+  const cx = canvas.getContext("2d");
+  if (cx) cx.drawImage(bmp, 0, 0);
+  if (typeof bmp.close === "function") bmp.close();
+}
+function pictureButton(cls, label, blob) {
+  const b = el("button", cls), c = el("canvas");
+  b.type = "button";
+  b.setAttribute("aria-label", label);
+  b.appendChild(c);
+  drawPicture(c, blob).catch(() => { if (b.parentNode) b.parentNode.removeChild(b); });
+  return b;
+}
+function openPicture(blob) {
+  const box = pictureButton("imgview", "Attached picture: tap to close", blob);
+  box.onclick = () => { if (box.parentNode) box.parentNode.removeChild(box); };
+  document.body.appendChild(box);
+}
+function thumbNode(t) {
+  const blob = pictureBlob(t);
+  if (!blob) return null;
+  const b = pictureButton("thumb", "Attached picture: open it full size", blob);
+  b.onclick = () => openPicture(blob);
+  return b;
+}
 function rowNode(r) {
   const ts = prefs.stamps ? stampOf(r.ts) : "";
   if (r.kind === "user") {
     const [n, b] = consoleRow("user", ">", "You", ts);
     b.appendChild(el("span", "cl-text", r.text));
+    (r.thumbs || []).forEach(t => { const p = thumbNode(t); if (p) b.appendChild(p); });
     if (r.source === "phone" && prefs.phoneTag) b.appendChild(el("span", "cl-dim", " (from the phone)"));
     return n;
   }
@@ -3134,7 +3188,7 @@ function drawCircle(box) {
   w.setAttribute("role", "button"); w.tabIndex = 0;
   w.setAttribute("aria-label", text); w.title = text;
   const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", "22"); svg.setAttribute("height", "22");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", "30"); svg.setAttribute("height", "30");
   svg.setAttribute("aria-hidden", "true");
   [10, 6.5, 3].slice(0, rings.length).forEach((rad, i) => {
     const r = rings[i], col = colour(r.tone), len = 2 * Math.PI * rad, p = Math.max(0, Math.min(100, r.pct));
@@ -3150,6 +3204,12 @@ function drawCircle(box) {
       svg.appendChild(c);
     });
   });
+  const n = document.createElementNS(NS, "text");       // the week's percentage, inside the ring (owner 2026-12-26)
+  n.setAttribute("x", "12"); n.setAttribute("y", "12"); n.setAttribute("text-anchor", "middle");
+  n.setAttribute("dominant-baseline", "central"); n.setAttribute("fill", "currentColor");
+  n.setAttribute("font-size", rings[0].pct > 99 ? "7.5" : "9");
+  n.textContent = String(rings[0].pct);
+  svg.appendChild(n);
   w.appendChild(svg);
   w.addEventListener("click", ev => { ev.stopPropagation(); ev.preventDefault(); say("note", text); });
   w.addEventListener("keydown", ev => {
@@ -3683,29 +3743,73 @@ async function sendPrompt(confirmed) {
   renderOutbox();
 }
 
-// ---- photo: one file input; an image is sent with the box's text as its caption (3 MB cap, images only)
+// ---- photo: one file input; an image is sent with the box's text as its caption (images only). The sealed request
+// file is at most ATTACH_SEALED_MAX bytes (GitHub returns a file's contents inline only up to 1 MB): a picture that
+// fits is sent unchanged, a larger one is drawn on a canvas as JPEG, from 2000 px on the long side down.
+const ATTACH_SEALED_MAX = 1000000, ATTACH_START_PX = 2000, ATTACH_MIN_PX = 400;
+const ATTACH_TOO_BIG = "This picture cannot be made small enough to send from the phone (at most 1,000,000 bytes): crop it or send a smaller one.";
+function attachSealedSize(sid, mime, data, text) {
+  const body = JSON.stringify({ v: 1, type: "attach", id: "0".repeat(32), pair: (cfg && cfg.pair) || "0".repeat(16),
+                                ts: 9999999999, exp: 9999999999, session: sid, mime: mime, data: data, text: text });
+  const plain = enc.encode(JSON.stringify({ body: body, sig: "x".repeat(96) })).length;
+  return Math.ceil((plain + 16) * 4 / 3) + 512;           // base64url of ciphertext + tag, the sealed JSON around it
+}
+function readDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const rd = new FileReader();
+    rd.onload = () => resolve(String(rd.result));
+    rd.onerror = () => reject(rd.error);
+    rd.readAsDataURL(file);
+  });
+}
+// -> {mime, data} whose sealed request fits, or null when it cannot be made to fit
+async function attachFit(file, sid, text) {
+  const whole = (await readDataUrl(file)).split(",")[1] || "";
+  if (whole && attachSealedSize(sid, file.type, whole, text) <= ATTACH_SEALED_MAX) return { mime: file.type, data: whole };
+  if (typeof createImageBitmap !== "function") return null;
+  const bmp = await createImageBitmap(file);
+  const canvas = document.createElement("canvas"), cx = canvas.getContext("2d");
+  try {
+    if (!cx) return null;
+    const long = Math.max(bmp.width, bmp.height, 1);
+    for (let px = Math.min(ATTACH_START_PX, long); px >= ATTACH_MIN_PX || px === long; px = Math.round(px * 0.75)) {
+      const k = Math.min(1, px / long);
+      canvas.width = Math.max(1, Math.round(bmp.width * k)); canvas.height = Math.max(1, Math.round(bmp.height * k));
+      cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, canvas.width, canvas.height);     // JPEG has no transparency
+      cx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      for (const q of [0.9, 0.8, 0.65, 0.5]) {
+        const url = canvas.toDataURL("image/jpeg", q);
+        if (url.indexOf("data:image/jpeg;base64,") !== 0) return null;
+        const data = url.slice(23);
+        if (attachSealedSize(sid, "image/jpeg", data, text) <= ATTACH_SEALED_MAX) return { mime: "image/jpeg", data: data };
+      }
+      if (px < ATTACH_MIN_PX) break;
+    }
+    return null;
+  } finally {
+    if (typeof bmp.close === "function") bmp.close();
+    canvas.width = canvas.height = 0;
+  }
+}
 function setupAttach() {
   const box = $("input");
   if (!box || $("attach")) return;
   const f = document.createElement("input");
   f.type = "file"; f.id = "attach"; f.accept = "image/png,image/jpeg,image/gif,image/webp";
-  f.onchange = () => {
+  f.onchange = async () => {
     const file = f.files && f.files[0]; f.value = "";
     if (!file) return;
     if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) { say("note", "Only images can be sent."); return; }
-    if (file.size > 3 * 1024 * 1024) { say("note", "That image is too large (3 MB at most)."); return; }
     const s = last && last.session, why = PHONE.composerWhy(last, viewing);
     if (wantSid) { say("note", "Switching…"); return; }
     if (why) { say("note", why); return; }
     if (!s || boxSid !== s.id) { say("note", "Not sent: the box holds another session's text."); return; }
     const sid = s.id, text = box.value;                 // the session and the caption as they were when the file was picked
-    const rd = new FileReader();
-    rd.onload = async () => {
-      const data = String(rd.result).split(",")[1] || "";
-      const id = await act("attach", { session: sid, mime: file.type, data: data, text: text }, null);
-      if (id) clearSent(sid, text);
-    };
-    rd.readAsDataURL(file);
+    let pic = null;
+    try { pic = await attachFit(file, sid, text); } catch (e) { pic = null; }
+    if (!pic) { say("note", ATTACH_TOO_BIG); return; }
+    const id = await act("attach", { session: sid, mime: pic.mime, data: pic.data, text: text }, null);
+    if (id) clearSent(sid, text);
   };
   if (box.parentNode) box.parentNode.appendChild(f);
 }
@@ -4191,10 +4295,10 @@ function openSessionInfo(r) {
   openSheet("sessinfo", listTitle(r));
   const b = $("sheet-body"); clear(b);
   const f = feedRow(r.sid) || {};
-  [["Kind", f.terminal ? "Terminal" : "Console"], ["State", r.promptable ? "live" : r.stateWord], ["Doing", f.status],
-   ["Mode", r.preset], ["Model", r.model], ["Context", typeof f.context_pct === "number" ? f.context_pct + "%" : ""],
-   ["Started", r.started], ["Ended", r.live ? "" : r.ended], ["First message", f.first_prompt], ["Id", String(r.sid).slice(0, 8)]]
-    .forEach(x => { if (x[1]) b.appendChild(el("p", "muted", x[0] + ": " + x[1])); });
+  infoCard(b, [["Kind", f.terminal ? "Terminal" : "Console"], ["State", r.promptable ? "live" : r.stateWord], ["Doing", f.status],
+    ["Mode", r.preset], ["Model", r.model], ["Context", typeof f.context_pct === "number" ? f.context_pct + "%" : ""],
+    ["Started", r.started], ["Ended", r.live ? "" : r.ended], ["Id", String(r.sid).slice(0, 8)]]);
+  if (f.first_prompt) b.appendChild(el("p", "infofirst", f.first_prompt));
   if (can("rename")) {
     const name = el("input"); name.type = "text"; name.maxLength = 60; name.value = listTitle(r);
     name.setAttribute("aria-label", "Session name");
@@ -4236,17 +4340,27 @@ function openInfo() {
   if (r) openSessionInfo(r); else openSessions();
 }
 // What the header chips say, in full, and for the open session the model and effort it can be changed to.
+// name on the left, value on the right, in one card
+function infoCard(b, rows) {
+  const card = el("dl", "info");
+  rows.forEach(x => { if (x[1]) { card.appendChild(el("dt", null, x[0])); card.appendChild(el("dd", null, String(x[1]))); } });
+  b.appendChild(card);
+}
 function sessionExtras(b, r) {
   const s = last && last.session;
   if (!s || r.sid !== s.id) return;
-  PHONE.chips(last, prefs, Date.now() / 1000).forEach(c => b.appendChild(el("p", "muted", c.t)));
+  const chips = el("div", "pills");
+  PHONE.chips(last, prefs, Date.now() / 1000).filter(c => c.t !== r.model && c.t !== r.preset).forEach(c => chips.appendChild(el("span", "chip" + (c.tone ? " " + c.tone : ""), c.t)));
+  b.appendChild(chips);
   const u = last.usage || {};
-  if (u.available) b.appendChild(el("p", "muted", "Week " + u.weekly_pct + "%" + (typeof u.five_hour === "number" ? " \u00b7 5-hour " + u.five_hour + "%" : "")));
+  if (u.available) infoCard(b, [["Week", u.weekly_pct + "%"], ["5-hour", typeof u.five_hour === "number" ? u.five_hour + "%" : ""]]);
   if (!can("model_set")) return;
   const set = (model, effort) => { closeSheet(); act("model_set", { session: s.id, model: model, effort: effort }, null); };
   const add = (title, rows) => {
     b.appendChild(el("h3", null, title));
-    rows.forEach(x => { const n = el("button", "srow", x[0]); n.type = "button"; n.onclick = () => set(x[1], x[2]); b.appendChild(n); });
+    const row = el("div", "pills");
+    rows.forEach(x => { const n = el("button", "pill", x[0]); n.type = "button"; n.onclick = () => set(x[1], x[2]); row.appendChild(n); });
+    b.appendChild(row);
   };
   const models = last.start && Array.isArray(last.start.models) ? last.start.models.filter(m => m && typeof m.id === "string").slice(0, 8) : [];
   if (models.length) add("Change model", models.map(m => [String(m.label || m.id), m.id, ""]));
