@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iZ+0m/IBFm5h+1N6eKn1vuYFP8FTvwtw6qp6d9Mp7fk='; style-src 'sha256-isTXWYEjX725Y+yLo7nG6Qi6YOjdz1JlbxRef5n9dvA='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ntLlQtv3XKCLS1C5ymBkrNiRKhBLpgvkQi3o3ZUeUuE='; style-src 'sha256-isTXWYEjX725Y+yLo7nG6Qi6YOjdz1JlbxRef5n9dvA='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -417,6 +417,7 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
     <button id="b-history" type="button">History</button>
     <button id="b-commands" type="button">Commands</button>
     <button id="b-find" type="button">Find</button>
+    <button id="clearctx" type="button">Clear context</button>
   </div>
   <div id="composer">
     <div id="pastes" aria-label="Pasted text" hidden></div>
@@ -426,7 +427,6 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
       <button id="mic" class="icon" type="button" aria-label="Dictate into the message box" aria-pressed="false" hidden>&#127908;</button>
       <button id="send" class="primary" type="button" aria-label="Send">&#8593;</button>
     </div>
-    <button id="clearctx" type="button">Clear context</button>
   </div>
 </div>
 <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
@@ -3242,6 +3242,7 @@ function renderComposer() {
   clr.onclick = function () {
     const cur = last && last.session;
     if (!cur || viewing || wantSid) { return; }
+    $("tools").hidden = true; $("b-more").setAttribute("aria-expanded", "false");
     askClear(cur.id, () => act("clear", { session: cur.id }, null));
   };
   // the question is about one session: when another one is shown (or none), it goes away and nothing is sent
