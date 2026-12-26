@@ -8,12 +8,12 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="gt">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BsouErcT5uBEpYyxdOtaUpdQFK7zFzMlsMG2mRYLQdI='; style-src 'sha256-+RUYAp0cb5S92Wyd8tvc22OuncOp7f6ngnY7p1KZa24='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iZ+0m/IBFm5h+1N6eKn1vuYFP8FTvwtw6qp6d9Mp7fk='; style-src 'sha256-isTXWYEjX725Y+yLo7nG6Qi6YOjdz1JlbxRef5n9dvA='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -98,6 +98,9 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 #integrity, #journal, #cards { padding: 0 8px; }
 #ptr { text-align: center; font-size: 0.8em; color: var(--muted); height: 0; overflow: hidden; transition: height 0.15s; }
 #ptr.on { height: 28px; }
+/* a picked session whose lines are not here yet (owner requirement 2026-12-25): only this word is in the scroll area */
+#loading { text-align: center; color: var(--muted); padding: 28px 12px; overflow-wrap: anywhere; }
+#scroll[data-loading="1"] > :not(#loading) { display: none; }
 /* the conversation is drawn with the console's own rows: dev/sync_phone_page.py copies them between these two lines */
 /* console-rows:begin */
 .cl {
@@ -275,6 +278,8 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
 #input { flex: 1 1 auto; min-width: 0; resize: none; max-height: min(40vh, calc(9em + 18px)); min-height: 44px;
   padding: 9px 4px; line-height: 1.5; border: 0; background: none; }   /* grows with the text, to six lines */
 #input:focus-visible { outline: none; }           /* the pill's border shows the focus */
+/* the box reads a little bigger than the conversation (the Text size setting plus 2px); the viewport's maximum-scale=1 keeps the iPhone from zooming on focus */
+#input { font-size: calc(var(--fs) + 2px); }
 #b-more { flex: 0 0 auto; border: 0; background: none; border-radius: 999px; width: 44px; height: 44px; padding: 0; font-size: 1.4em; }
 #send { flex: 0 0 auto; border-radius: 999px; width: 44px; height: 44px; padding: 0; font-size: 1.2em; }
 #note { font-size: 0.8em; color: var(--warn); margin: 0 12px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px;
@@ -383,6 +388,7 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
   </div>
   <main id="scroll">
     <div id="ptr" aria-hidden="true"></div>
+    <div id="loading" role="status" hidden>Loading…</div>
     <div id="log" class="cl" data-theme="auto" role="log" aria-label="Conversation" aria-live="off"></div>
     <div id="outbox" class="cl" data-theme="auto"></div>
     <div id="integrity" aria-label="gt integrity"></div>
@@ -1413,15 +1419,10 @@ var PHONE = (function () {
     if (!Array.isArray(scopes)) { return true; }
     return scopes.some(function (s) { return (SCOPE_TYPES[s] || []).indexOf(type) >= 0; });
   }
-  // Merge a view file into what the phone holds for that session: a snapshot replaces, a delta appends (D2 P7).
-  function viewMerge(held, doc, keep) {
-    if (!doc || !Array.isArray(doc.events)) { return held || null; }
-    if (doc.snapshot !== false || !held || !Array.isArray(held.events)) { return doc; }
-    var top = held.events.length ? held.events[held.events.length - 1].seq : 0;
-    var add = doc.events.filter(function (e) { return e && typeof e.seq === "number" && e.seq > top; });
-    var out = {}; Object.keys(doc).forEach(function (k) { out[k] = doc[k]; });
-    out.events = held.events.concat(add).slice(-(keep || 400));
-    return out;
+  // What the phone holds for a session after reading a view file: a whole document replaces it as it is (the Mac made the
+  // window); a part, or a document without events, is not taken.
+  function viewMerge(held, doc) {
+    return doc && Array.isArray(doc.events) && doc.snapshot !== false ? doc : held || null;
   }
   // Why the prompt box is closed, or "" when the phone may send a prompt now.
   function composerWhy(st, viewing) {
@@ -1731,7 +1732,7 @@ function idb(mode, fn) {
       const tx = r.result.transaction("keys", mode), st = tx.objectStore("keys");
       const q = fn(st);
       tx.oncomplete = () => resolve(q && q.result);
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = tx.onabort = () => reject(tx.error);      // a full phone aborts
     };
   });
 }
@@ -1742,7 +1743,7 @@ const rates = { away: { left: null, waitUntil: 0 }, home: { left: null, waitUnti
 let onServer = "away", rate = rates.away;                    // the server in use, and its rate record
 let rowsSeen = {}, ansOpen = {}, cardsShown = {}, cardLocked = {}, cardPicks = {}, wake = null, turnWas = "", sheetOpen = "";
 let reveal = {}, revealTimer = null;
-// The sessions' files read ahead, in this page's memory only: what was last tried per session ({pair, newest, at}),
+// The sessions' files read ahead (opened in memory only; see `kept`): what was last tried per session ({pair, newest, at}),
 // and which held docs came from a file (not from a view the Mac was asked for).
 let fileTried = {}, fileDocs = new WeakSet(), prefetching = false;
 let cardRead = {};                   // what was read of a full approval: "request_id:action_hash" -> {top, read}
@@ -1962,6 +1963,7 @@ async function gh(method, path, body, extra) {
   if (!home && h.remaining !== null && h.remaining !== undefined) rt.left = Number(h.remaining);
   const wait = PHONE.rateWait(r.status, h, Date.now());
   if (wait && (r.status === 429 || (r.status === 403 && !home))) rt.waitUntil = Date.now() + wait;   // home sends no rate headers: its 403 is an error
+  if (r.status === 401 && !(typed && token === typed.token)) dropRead();   // a refused token typed at pairing says nothing of the stored one
   if (r.status === 304) return { notModified: true };
   if (method === "GET" && r.status === 404) return null;
   if (!r.ok) { const e = new Error(sv.title + " answered " + r.status); e.status = r.status; throw e; }
@@ -2034,6 +2036,7 @@ async function startPairing(frag) {
       $("pair-token").value = "";
       const code = await confirmCode(rawK, p.p, req.pub);
       rawK.fill(0);
+      await forgetKept();                                      // those of an earlier pairing
       await idb("readwrite", st => { st.put(aes, "K"); st.put(kp.privateKey, "P"); });
       if (token) setToken(api, token);                         // only now: a pairing that failed changes nothing stored
       store.set("cfg", JSON.stringify(cfg));
@@ -2113,14 +2116,21 @@ function hello(force) {
 
 // ---- reading the feed
 async function poll() {
+  if (kept.length && pairingOver()) forgetKept();
+  const gen = keptGen;
   try {
     const r = await gh("GET", outPath(), null, { etag: etag });
     if (r && r.notModified) { renderConn(); renderActivity(); prefetchFiles(); return; }
-    if (!r || !r.content) { last = null; renderAll(); return; }
+    if (!r || !r.content) {                                   // no feed: this phone was revoked at the Mac
+      dropRead();
+      renderAll(); return;
+    }
     const raw = fromContents(r);
     const st = JSON.parse(dec.decode(await unseal(K, "m2p", cfg.pair, outPath(), raw)));
+    if (gen !== keptGen) return;                              // erased while this was read: it brings nothing back
     if (!PHONE.feedOk(st)) throw new Error("the Mac's feed has a shape this page does not know");
     if (st.expired === true) {                                // one sealed notice, then no feed (D2 P5)
+      dropRead();
       clearTimeout(timer); if (live.open) closeSheet(); show("unpaired");
       say("unpaired-why", "This phone's pairing expired. At the Mac: gt_phone_relay.py renew " + cfg.pair + " (Touch ID), then reload.");
       return;
@@ -2130,17 +2140,83 @@ async function poll() {
     store.set("sealed", dec.decode(raw));
     if (!last || last.at !== st.at) lastChange = Date.now();
     last = st;
-    if (viewing) await loadView();
+    keepListed();
+    if (viewing) {
+      const sid = viewing;
+      if (loadState.sid === sid) loadState.failed = "";
+      try { await loadView(); } catch (e) { loadFail(sid, e); throw e; }
+    }
     renderAll();
     prefetchFiles();
   } catch (e) {
     renderConn(e.message);
+  } finally {
+    renderLoading();
   }
 }
 // Did what is held for this session come from its file (the last lines), not from a view?
 function fromFile(sid) { const c = viewCache[sid]; return !!c && fileDocs.has(c); }
 function filePathOk(p, pair) {
   return typeof p === "string" && FILE_PATH_RE.test(p) && p.indexOf("phone/out/" + pair + "/") === 0;
+}
+// A session's file as received -> its document, or null when that is not what it holds.
+async function openFile(path, raw) {
+  const doc = JSON.parse(dec.decode(await unseal(K, "m2p", cfg.pair, path, raw)));
+  return doc && typeof doc === "object" && doc.session && typeof doc.session.session_id === "string" && Array.isArray(doc.events) ? doc : null;
+}
+// ---- the session files kept on this phone, so that a session opens at once also after iOS closed the app (owner
+// 2026-12-25): the last KEPT_MAX read, the oldest first, each with its path and exactly as received, still sealed. They
+// open with K or not at all, and their words are only ever in memory.
+const KEPT_MAX = 10;
+let kept = [], keptGen = 0, keptIo = Promise.resolve();       // [{sid, path, raw}]; keptGen: one more each time they are erased
+function saveKept() {                                         // one write after another: what is on the phone ends as `kept` is
+  keptIo = keptIo.then(() => idb("readwrite", st => kept.length ? st.put(kept.map(k => ({ path: k.path, raw: k.raw })), "files") : st.delete("files")))
+    .catch(() => { /* a private window, or full: they are read again next time */ });
+  return keptIo;
+}
+function forgetKept() { keptGen += 1; kept = []; return saveKept(); }
+function keepFile(sid, path, raw) { kept = kept.filter(k => k.sid !== sid).concat([{ sid, path, raw }]).slice(-KEPT_MAX); saveKept(); }
+// The right to read is gone: GitHub refused the token (401: deleted there after a revoke; a 403 is also a rate limit and
+// erases nothing) or there is no feed (revoked, or the expiry notice). Nothing of any session stays, on the phone or on
+// the page; the pairing stays, and a token and a feed that work fill the page again. A read still on its way sees
+// keptGen changed and is dropped.
+function dropRead() {
+  const had = !!(last || viewDoc || Object.keys(viewCache).length);
+  forgetKept(); store.del("sealed");
+  last = null; etag = ""; viewing = null; viewDoc = null; viewCache = {}; fileTried = {}; rowsSeen = {};
+  $("qa-answer").textContent = "";
+  if (wantSid) setWant("");
+  renderLoading();                                                // no session is picked now: "Loading" goes with it
+  if (!had || !K) return;
+  if (sheetOpen && sheetOpen !== "settings") closeSheet();        // it may show a session's words
+  renderAll();
+}
+// A session the Mac no longer lists (it was closed to the phone, or is too old) cannot be opened here: its file goes.
+function keepListed() {
+  const now = kept.filter(k => (last.sessions || []).some(r => r && r.session_id === k.sid));
+  if (now.length !== kept.length) { kept = now; saveKept(); }
+}
+function pairingOver() { const e = last && last.client && last.client.expires_at; return typeof e === "number" && e > 0 && Date.now() >= e * 1000; }
+async function loadKept() {
+  const gen = keptGen, pair = cfg.pair;
+  let got = null;
+  try { got = await idb("readonly", st => st.get("files")); } catch (e) { return; }
+  if (!got || gen !== keptGen) return;
+  if (!last || pairingOver()) { await forgetKept(); return; }  // without the last feed nothing says that the pairing still runs
+  const back = [];
+  for (const f of Array.isArray(got) ? got.slice(-KEPT_MAX) : []) {
+    let doc = null;
+    try { if (filePathOk(f.path, pair)) doc = await openFile(f.path, f.raw); } catch (e) { doc = null; }
+    if (gen !== keptGen) return;                              // erased meanwhile
+    if (!doc) continue;
+    const sid = doc.session.session_id;
+    back.push({ sid, path: f.path, raw: f.raw });
+    viewCache[sid] = doc;
+    fileDocs.add(doc);
+    fileTried[sid] = { pair: pair, newest: doc.newest, at: doc.at };
+  }
+  kept = back;
+  if (back.length !== got.length) await saveKept();
 }
 // Read the live sessions' files ahead (feed `files`), so that opening or switching shows lines at once. Never two at the
 // same time, at most 2 reads each time, each entry tried once until it changes. Errors say nothing.
@@ -2153,12 +2229,12 @@ async function prefetchFiles() {
     if (typeof rate.left === "number" && rate.left < 200) return;
     const files = last.files;
     if (!files || typeof files !== "object" || Array.isArray(files)) return;
-    const pair = cfg.pair, key = K;
+    const pair = cfg.pair, key = K, gen = keptGen;
     const rows = sessionRows().filter(r => r && typeof r.sid === "string" && Object.prototype.hasOwnProperty.call(files, r.sid) &&
                                            files[r.sid] && typeof files[r.sid] === "object").slice(0, 10);
     let reads = 0;
     for (const r of rows) {
-      if (reads >= 2) break;
+      if (reads >= 2 || gen !== keptGen) break;
       const sid = r.sid, f = files[sid];
       const t = fileTried[sid];
       if (t && t.pair === pair && t.newest === f.newest && t.at === f.at) continue;
@@ -2170,9 +2246,11 @@ async function prefetchFiles() {
         const res = await gh("GET", path);
         if (!cfg || cfg.pair !== pair || K !== key) return;              // the pairing changed meanwhile
         if (!res || !res.content) continue;
-        const doc = JSON.parse(dec.decode(await unseal(K, "m2p", cfg.pair, path, fromContents(res))));
+        const raw = fromContents(res), doc = await openFile(path, raw);
         if (!cfg || cfg.pair !== pair || K !== key) return;
-        if (!doc || typeof doc !== "object" || !doc.session || doc.session.session_id !== sid || !Array.isArray(doc.events)) continue;
+        if (gen !== keptGen) { delete fileTried[sid]; return; }     // erased during the read: not kept, not shown
+        if (!doc || doc.session.session_id !== sid) continue;
+        if (!pairingOver()) keepFile(sid, path, raw);
         const held = viewCache[sid];
         if (held && !fileDocs.has(held) && typeof held.newest === "number" &&
             !(typeof doc.newest === "number" && doc.newest >= held.newest)) continue;   // a view with more is held: keep it
@@ -2190,20 +2268,56 @@ async function prefetchFiles() {
   } catch (e) { /* reading ahead never reaches the status line */ }
   finally { prefetching = false; }
 }
+// The session is fixed when the read starts: an answer that arrives after the user picked another session, or after what
+// was read got erased, is neither stored nor drawn.
 async function loadView() {
-  const v = last && last.views && last.views[viewing];
-  if (!v || !VIEW_PATH_RE.test(v.path || "") || v.path !== "phone/out/" + cfg.pair + "/view-" + viewing + ".json") return;
-  if (viewDoc && viewDoc.sid === viewing && viewDoc.at >= v.at) return;
+  const sid = viewing, pair = cfg && cfg.pair, gen = keptGen;
+  const v = sid && last && last.views && last.views[sid];
+  if (!v || !pair || !VIEW_PATH_RE.test(v.path || "") || v.path !== "phone/out/" + pair + "/view-" + sid + ".json") return;
+  if (viewDoc && viewDoc.sid === sid && viewDoc.at >= v.at) return;
   const r = await gh("GET", v.path);
+  if (!cfg || cfg.pair !== pair) return;
   if (!r || !r.content) return;
-  const doc = JSON.parse(dec.decode(await unseal(K, "m2p", cfg.pair, v.path, fromContents(r))));
-  const merged = PHONE.viewMerge(viewCache[viewing], doc, 400);
-  if (merged && Array.isArray(merged.events)) { fileDocs.delete(merged); viewCache[viewing] = merged; viewDoc = { sid: viewing, at: v.at, doc: merged }; }
+  const doc = JSON.parse(dec.decode(await unseal(K, "m2p", pair, v.path, fromContents(r))));
+  if (!cfg || cfg.pair !== pair) return;
+  if (viewing !== sid || gen !== keptGen) return;      // switched, or erased, meanwhile
+  if (!doc || !doc.session || doc.session.session_id !== sid) return;
+  if (PHONE.viewMerge(viewCache[sid], doc) !== doc) return;
+  viewCache[sid] = doc; viewDoc = { sid: sid, at: v.at, doc: doc };
 }
+// ---- a picked session whose lines are not here yet: "Loading" where they will be, and nothing of the session before
+var loadState = { sid: "", since: 0, failed: "" };
+const LOAD_SLOW_MS = 30000;
+function viewHeld() { return !!(viewing && viewDoc && viewDoc.sid === viewing && viewDoc.doc); }
+function loadFail(sid, e) {
+  if (viewing !== sid || viewHeld()) return;
+  const why = String((e && e.message) || "the read failed").slice(0, 120);
+  loadState = { sid: sid, since: loadState.sid === sid ? loadState.since : Date.now(), failed: why };
+}
+function renderLoading() {
+  try {
+    const box = document.getElementById("loading"), sc = document.getElementById("scroll");
+    if (!box || !sc) return;
+    if (viewing && !viewHeld()) {                       // already held: shown at once, no "Loading"
+      const c = viewCache[viewing];
+      if (c && Array.isArray(c.events)) { viewDoc = { sid: viewing, at: 0, doc: c }; renderAll(); }
+    }
+    const on = !!viewing && !viewHeld();
+    if (sc.getAttribute("data-loading") !== (on ? "1" : "0")) sc.setAttribute("data-loading", on ? "1" : "0");
+    if (!on) { loadState = { sid: "", since: 0, failed: "" }; box.hidden = true; return; }
+    if (loadState.sid !== viewing) loadState = { sid: viewing, since: Date.now(), failed: "" };
+    box.textContent = loadState.failed ? "Could not load this session: " + loadState.failed
+      : Date.now() - loadState.since > LOAD_SLOW_MS ? "No answer from the Mac yet for this session. It may be asleep or offline."
+      : "Loading\u2026";
+    box.hidden = false;
+  } catch (e) { /* the loading word never breaks the page */ }
+}
+// a tap that picks a session is seen here after its own handler ran: the screen changes with the tap, not with the Mac
+document.addEventListener("click", function () { renderLoading(); setTimeout(renderLoading, 0); });
 let sentAt = 0;                     // when this phone last asked the Mac for something: check often for a minute
 function kick(ms) { clearTimeout(timer); timer = setTimeout(tick, ms || 0); }
-// The view request carries a cursor: the newest seq this phone holds for that session (0: everything).
-function askView(sid) { const h = viewCache[sid]; act("view", { session: sid, after: !fromFile(sid) && h && typeof h.newest === "number" ? h.newest : 0 }, null); }
+// The whole window every time (after 0): the Mac makes it, this page only shows it.
+function askView(sid) { act("view", { session: sid, after: 0 }, null); }
 async function tick() {
   clearTimeout(timer);
   if (retryQ.length) await flushRetries();
@@ -3128,9 +3242,30 @@ function renderComposer() {
   clr.onclick = function () {
     const cur = last && last.session;
     if (!cur || viewing || wantSid) { return; }
-    if (!confirm("Clear this session's context? The conversation so far is discarded.")) { return; }
-    act("clear", { session: cur.id }, null);
+    askClear(cur.id, () => act("clear", { session: cur.id }, null));
   };
+  // the question is about one session: when another one is shown (or none), it goes away and nothing is sent
+  if (sheetOpen === "clear" && (!s || viewing || wantSid || s.id !== clearAsk)) closeSheet();
+}
+// Clear context always asks first, in a sheet the page draws itself (an installed web app may not show confirm()).
+// Nothing is sent until "Yes, clear" is tapped, and only while the session asked about is still the one shown.
+let clearAsk = "";
+function askClear(sid, yes) {
+  openSheet("clear", "Clear context");
+  clearAsk = sid;
+  const b = $("sheet-body"); clear(b);
+  b.appendChild(el("p", null, "Clear this session's context? The conversation so far is discarded."));
+  const row = el("div", "btns"), no = el("button", "", "Cancel"), ok = el("button", "danger", "Yes, clear");
+  no.type = "button"; ok.type = "button";
+  no.onclick = closeSheet;
+  ok.onclick = () => {
+    const cur = last && last.session;
+    const same = sheetOpen === "clear" && clearAsk === sid && !!cur && cur.id === sid && !viewing && !wantSid;
+    closeSheet();
+    if (same) yes(); else say("note", "Not cleared: the session changed. Nothing was sent.");
+  };
+  row.appendChild(no); row.appendChild(ok); b.appendChild(row);
+  no.focus();
 }
 function shownSid() { return viewing || (last && last.session && last.session.id) || ""; }
 function setWant(sid) {
@@ -3385,13 +3520,15 @@ function autosize() {
   const i = $("input"); i.style.height = "auto"; i.style.height = Math.min(i.scrollHeight, 320) + "px";
   saveDrafts();
 }
-async function sendPrompt() {
+async function sendPrompt(confirmed) {
   const s = last && last.session, line = $("input").value, chipped = pastes.count() > 0;
   const text = PHONE.canonical(PHONE.cmdList(last), pastes.expand(line));     // every chip replaced by its full text
   if (typeof wantSid !== "undefined" && wantSid) { say("note", "Switching…"); return; }
   const why = PHONE.composerWhy(last, viewing) || PHONE.promptCheck(text);
   if (why) { say("note", why); return; }
   if (typeof boxSid !== "undefined" && (!s || boxSid !== s.id)) { say("note", "Not sent: the box holds another session's text."); return; }
+  // a typed /clear asks the same question as the Clear context button; the box keeps its text until "Yes, clear"
+  if (confirmed !== true && text.trim() === "/clear") { askClear(s.id, () => sendPrompt(true)); return; }
   if (rec) { const r = rec; rec = null; try { r.abort(); } catch (_) {} }      // late words must not land in the emptied box
   $("input").value = ""; pastes.clear(); renderPastes(); autosize();
   if (!chipped) typed = PHONE.historyList([], typed.concat([text]));          // a pasted text is never kept in the history
@@ -3453,27 +3590,57 @@ function setupMic() {
   if (!SR) { btn.hidden = true; return; }                                      // fallback: the keyboard's own dictation mic
   btn.hidden = false;
   const off = () => btn.setAttribute("aria-pressed", "false");
+  let flushNow = null;                                                         // types the running recognition's unfinalised words, once
   btn.onclick = () => {
-    if (rec) { try { rec.stop(); } catch (_) {} return; }
+    if (rec) {
+      if (flushNow) flushNow(true);                                            // tapped to stop: what was heard so far goes in now
+      try { rec.stop(); } catch (_) {}
+      return;
+    }
     const r = new SR(); rec = r;
-    r.lang = navigator.language || "en-US"; r.interimResults = false; r.continuous = false; r.maxAlternatives = 1;
+    // interim results are needed: iPhone Safari may never mark a result final, and would then give no text at all
+    r.lang = navigator.language || "en-US"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
     btn.setAttribute("aria-pressed", "true");
+    let pending = "";                                                          // the latest transcript heard that is not final yet
+    let heard = false;                                                         // some words of this recognition were typed
+    let closed = false;                                                        // the pending words were typed at a stop: later results would repeat them
+    let shown = false;                                                         // an error note was actually shown for this recognition
+    const flush = stopping => {
+      const t = pending.trim(); pending = "";
+      if (!t || closed) return;
+      if (stopping) closed = true;
+      heard = true;
+      micInsert($("input"), t);
+    };
+    flushNow = flush;
     r.onresult = e => {
-      if (rec !== r) return;
-      let t = "";
-      for (let k = e.resultIndex; k < e.results.length; k++) if (e.results[k].isFinal) t += e.results[k][0].transcript;
-      t = t.trim();
-      if (t) micInsert($("input"), t);
+      if (rec !== r || closed) return;
+      let fin = "", interim = "";
+      for (let k = e.resultIndex; k < e.results.length; k++) {
+        const res = e.results[k], tr = res && res[0] ? String(res[0].transcript || "") : "";
+        if (res && res.isFinal) fin += tr; else interim += tr;
+      }
+      fin = fin.trim();
+      pending = interim;                                                       // the final piece replaces the interim words it grew from
+      if (fin) { heard = true; micInsert($("input"), fin); }
     };
     r.onerror = e => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-        btn.hidden = true;
+        btn.hidden = true; shown = true;
         say("note", "Speech input isn't available in this app; use the keyboard's dictation mic instead.");
       } else if (e.error !== "no-speech" && e.error !== "aborted") {
+        shown = true;
         say("note", "Speech input stopped (" + e.error + ").");
-      }
+      }                                                                        // no-speech and aborted show nothing here: onend gives the note
     };
-    r.onend = () => { if (rec === r) rec = null; off(); $("input").focus(); };
+    r.onend = () => {
+      flush(false);                                                            // unfinalised words go in exactly once
+      if (flushNow === flush) flushNow = null;
+      if (rec === r) rec = null;
+      off();
+      if (!heard && !shown) say("note", "Nothing was heard. Use the microphone key on the keyboard instead.");
+      $("input").focus();
+    };
     try { r.start(); } catch (_) { rec = null; off(); }
   };
 }
@@ -3875,8 +4042,9 @@ function openSessions(redraw) {
       else {
         const sid = r.sid;
         viewing = sid;
-        if (fromFile(sid)) viewDoc = { sid: sid, at: 0, doc: viewCache[sid] };
-        else { viewDoc = null; askView(sid); }
+        viewDoc = fromFile(sid) ? { sid: sid, at: 0, doc: viewCache[sid] } : null;
+        // a file the feed lists is read again when it changes; the Mac is asked for any other
+        if (!viewDoc || !(last && last.files && Object.prototype.hasOwnProperty.call(last.files, sid))) askView(sid);
       }
       rowsSeen = {}; renderAll();
     };
@@ -4183,13 +4351,14 @@ function openSettings(refresh) {
   const tok = el("button", "srow", "Change the GitHub token"); tok.type = "button";
   tok.onclick = () => { const t = prompt("New GitHub token (fine-grained, contents read and write on that one repository)"); if (t && t.trim()) { setToken((cfg && cfg.api) || API_DEFAULT, t.trim()); say("note", store.get("token") === t.trim() ? "Token changed." : "The token was not saved: this browser's storage refused it."); } };
   const clr = el("button", "srow", "Clear local data (keeps the pairing)"); clr.type = "button";
-  clr.onclick = () => { if (!confirm("Clear this phone's settings, draft and saved feed? The pairing stays.")) return; clearLocal(); };
+  clr.onclick = () => { if (!confirm("Clear this phone's settings, draft, saved feed and kept sessions? The pairing stays.")) return; clearLocal(); };
   const fgt = el("button", "srow danger", "Forget this pairing"); fgt.type = "button";
   fgt.onclick = async () => { if (!confirm("Forget this pairing? Pair again at the Mac to use the phone, and forget this phone at the Mac too (gt console or gt_phone_relay.py unpair).")) return; await unpairHere(); };
   [tok, clr, fgt].forEach(x => b.appendChild(x));
 }
 function clearLocal() {
   ["prefs", "draft", "drafts", "removed", "sealed"].forEach(k => store.del(k));
+  forgetKept();
   drafts = {}; held = {}; removed = {};
   own = PHONE.prefsDefaults(); lookForget(); lookCompose(); etag = ""; ansOpen = {}; rowsSeen = {};
   typed = []; pastes.clear(); $("input").value = ""; renderPastes();
@@ -4200,6 +4369,7 @@ function clearLocal() {
 async function unpairHere() {
   liveClose();
   store.clear();
+  await forgetKept();
   try { await idb("readwrite", st => st.clear()); } catch (e) { /* nothing stored */ }
   K = P = cfg = last = null;
   lookForget(); own = PHONE.prefsDefaults(); lookCompose();
@@ -4390,6 +4560,7 @@ async function main() {
     try { const st = JSON.parse(dec.decode(await unseal(K, "m2p", cfg.pair, outPath(), enc.encode(cached)))); if (PHONE.feedOk(st) && st.expired !== true) { delete st.look; last = st; } } catch (e) { store.del("sealed"); }
   }
   renderAll();
+  await loadKept();
   hello(true);
   await tick();
 }
