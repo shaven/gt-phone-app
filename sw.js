@@ -1,11 +1,18 @@
 // gt phone service worker: keeps the page openable offline and shows push alerts. A push carries only a kind;
-// the words are fixed here, so nothing a push says is ever drawn.
+// the words are fixed here, so nothing a push says is ever drawn. A tap opens the page on the place the kind names
+// (the waiting card, the session, or the notifications list), and an open page is told to go there.
 "use strict";
 const CACHE = "gt-phone-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
-const TEXT = { "needs-you": "A session is waiting for you", "failed": "A session failed", "finished": "A session finished",
+const TEXT = { "needs-you": "A session is waiting for you", "approval": "An approval is waiting for you",
+  "question": "Claude asked you a question", "failed": "A session failed", "finished": "A session finished",
+  "stopped": "A job stopped", "job-failed": "A job failed", "engine": "A model engine is not available",
   "stuck": "A session looks stuck", "cap": "Usage or context is high", "idle": "A session is idle",
   "notice": "Your Mac has a notification", "test": "Push alerts are working", "reply": "A session replied" };
+// Where a tap on each kind opens the page; any other kind opens the session.
+const GO = { "needs-you": "cards", "approval": "cards", "question": "cards", "notice": "notices", "engine": "notices",
+  "stopped": "notices", "job-failed": "notices" };
+const PLACES = ["cards", "session", "notices"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -60,18 +67,22 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let kind = "";
   try { kind = String(e.data.json().k); } catch (err) { kind = ""; }
-  const body = Object.prototype.hasOwnProperty.call(TEXT, kind) ? TEXT[kind] : "Something changed on your Mac";
+  const known = Object.prototype.hasOwnProperty.call(TEXT, kind);
+  const body = known ? TEXT[kind] : "Something changed on your Mac";
+  const go = known && Object.prototype.hasOwnProperty.call(GO, kind) ? GO[kind] : "session";
   // An open page is told only that a push came (no kind, no words), so it fetches the sealed feed at once.
   const tell = self.clients.matchAll({ type: "window", includeUncontrolled: true })
     .then(list => { for (const c of list) c.postMessage({ gt: "push" }); }).catch(() => {});
   e.waitUntil(Promise.all([
-    self.registration.showNotification("gt", { body: body, icon: "icon-192.png", badge: "icon-192.png", tag: "gt-" + kind, renotify: true }),
+    self.registration.showNotification("gt", { body: body, icon: "icon-192.png", badge: "icon-192.png",
+      tag: "gt-" + (known ? kind : "other"), renotify: true, data: { go: go } }),
     tell]));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
+  const d = e.notification.data, go = d && typeof d.go === "string" && PLACES.indexOf(d.go) >= 0 ? d.go : "session";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-    for (const c of list) if ("focus" in c) return c.focus();
-    return self.clients.openWindow("./");
+    for (const c of list) if ("focus" in c) { c.postMessage({ gt: "go", go: go }); return c.focus(); }
+    return self.clients.openWindow("./#go=" + go);
   }));
 });
