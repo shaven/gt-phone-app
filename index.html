@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ntLlQtv3XKCLS1C5ymBkrNiRKhBLpgvkQi3o3ZUeUuE='; style-src 'sha256-isTXWYEjX725Y+yLo7nG6Qi6YOjdz1JlbxRef5n9dvA='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Lpf7k8kLA9w/HIB5f8Z80QS/tvJadU3qMLwiFtY/coI='; style-src 'sha256-BTt8rWxF2OTJQnVRUL5mevEgFziEf4sXfGAUcRbp92U='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -57,7 +57,9 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 [hidden] { display: none !important; }
 #app { display: flex; flex-direction: column; height: 100%; max-width: 46rem; margin: 0 auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
-#top { display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+/* a solid strip under the status bar: without one iOS fades the header into it (owner 2026-12-26) */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 30; }
+#top { background: var(--bg); display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid var(--line); }
 #b-sessions { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; text-align: center; line-height: 1.25; cursor: pointer; }
 #title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chips { display: flex; gap: 4px; justify-content: safe center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 2px; }
@@ -167,6 +169,8 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 .cl-block .d-head { color: var(--c-dim); font-weight: 700; display: block; }
 .cl-block .d-ctx { display: block; }
 /* console-rows:end */
+.srow { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#active { max-height: 40vh; overflow-y: auto; padding: 0 12px; }
 /* the console's "need from you" and suggestion boxes, folds and folded-row indent (copied by dev/sync_phone_page.py) */
 /* console-extra:begin */
 /* what the reader is asked to give: a left bar, so it is never missed. --c-need, --c-need-item, --c-sug and --c-ver
@@ -285,6 +289,13 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
 #note { font-size: 0.8em; color: var(--warn); margin: 0 12px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--card); }
 #note:empty { display: none; }
+/* the open session's context and 5-hour bars, at the bottom left under the box: in the flow, so they never cover the
+   box or the send button. Sized in em, so they follow the Text size setting. */
+#ctxbars { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0.2em 0.9em; padding: 0.25em 0.6em 0;
+  font-size: 0.72em; line-height: 1.3em; color: var(--muted); }
+#ctxbars .ctxbar { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+#ctxbars .ctxbar.warn { color: var(--warn); }
+#ctxbars .ctxbar.alert { color: var(--bad); font-weight: 600; }
 /* The conversation shrinks; the strips around the box never do. A sideways-scrolling strip (the command and
    suggestion chips) may otherwise shrink to nothing when the keyboard takes the space. */
 #activity, .sugg, #composer, #note { flex: 0 0 auto; }
@@ -399,7 +410,7 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
   <div id="activity" role="status"></div>
   <details id="menu">
     <summary aria-label="Menu: the other sessions">&#9776; Other sessions</summary>
-    <p class="muted">Terminal sessions on your Mac.</p>
+    <div id="active" aria-label="Active sessions"></div>
     <div id="terminal" aria-label="Terminal sessions on your Mac" hidden></div>
   </details>
   <details id="qa" hidden>
@@ -427,6 +438,7 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
       <button id="mic" class="icon" type="button" aria-label="Dictate into the message box" aria-pressed="false" hidden>&#127908;</button>
       <button id="send" class="primary" type="button" aria-label="Send">&#8593;</button>
     </div>
+    <div id="ctxbars" role="status" aria-label="Context and 5-hour usage" hidden></div>
   </div>
 </div>
 <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
@@ -1327,8 +1339,26 @@ var PHONE = (function () {
   }
   // An approval card as the phone shows it: plain words or the console's label, its details, what it may do. A tool
   // card offers Allow only when the relay allows it AND sent the whole input (`fields`); else it says TOO_LONG.
-  function card(c, prefs, settings, level) {
+  // The title of the session a card belongs to, as the session list shows it (sessions() below), or "" when it has none.
+  // `who`: that title itself, or the feed (the card's own `session`, else the open one, is looked up in it). Only ever
+  // shown as text; control and bidi characters are taken out and a long title is cut.
+  function cardWho(c, who) {
+    var name = "";
+    if (typeof who === "string") { name = who; }
+    else if (who && typeof who === "object" && !Array.isArray(who) && Array.isArray(who.sessions)) {
+      var sid = c && typeof c.session === "string" ? c.session : (who.session && typeof who.session.id === "string" ? who.session.id : "");
+      try {
+        sessions(who, true, Date.now()).forEach(function (r) {
+          if (!name && r && r.sid === sid && typeof r.label === "string" && r.label !== "session " + sid.slice(0, 6)) { name = r.label; }
+        });
+      } catch (e) { name = ""; }
+    }
+    name = name.replace(/[\x00-\x1f\x7f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim();
+    return name.length > 40 ? name.slice(0, 39) + "…" : name;
+  }
+  function card(c, prefs, settings, level, who) {
     c = c || {};
+    var asker = cardWho(c, who), by = asker || "Claude";
     var plainW = prefs.plain || GTCON.plainLevel(level);
     var d = { kind: c.kind, tool: c.tool, summary: c.summary, input: c.input, agent_id: c.agent_id };
     // rows: every value of the request as the Mac holds it, [[name, text], ...]; null when absent or not that shape.
@@ -1348,8 +1378,8 @@ var PHONE = (function () {
     var plan = c.kind === "plan" && typeof c.plan === "string" && c.plan.trim() !== "" ? c.plan : null;
     var allow = goodRows ? (c.phone_may_approve === true && c.whole === true)
                          : (!badRows && c.phone_may_approve === true && !tooLong && (c.kind !== "plan" || plan !== null));
-    return { title: c.kind === "question" ? "Claude asks you a question" : c.kind === "plan" ? "Claude has a plan for you to approve" :
-               plainW ? "Claude wants to: " + GTCON.plainAsk(d) : "Allow " + (c.tool || "this tool") + "?",
+    return { title: c.kind === "question" ? by + " asks you a question" : c.kind === "plan" ? by + " has a plan for you to approve" :
+               plainW ? by + " wants to: " + GTCON.plainAsk(d) : (asker ? asker + ": allow " : "Allow ") + (c.tool || "this tool") + "?",
              detail: GTCON.approvalFull(d), label: GTCON.approvalLabel(d), allow: allow, fields: fields, tooLong: tooLong, plan: plan,
              rows: rows,
              why: allow ? "" : tooLong ? TOO_LONG : String(c.why || "answered at the Mac"),
@@ -1674,7 +1704,7 @@ var PHONE = (function () {
     });
     return groups;
   }
-  return { TINTS: TINTS, LISTS: LISTS, LINE_HEIGHTS: LINE_HEIGHTS, LOOK_KEYS: LOOK_KEYS, lookKey: lookKey, lookValue: lookValue,
+  return { cardWho: cardWho, TINTS: TINTS, LISTS: LISTS, LINE_HEIGHTS: LINE_HEIGHTS, LOOK_KEYS: LOOK_KEYS, lookKey: lookKey, lookValue: lookValue,
            lookDefault: lookDefault, lookSnapshot: lookSnapshot, lookApply: lookApply, contrast: contrast, liveCheck: liveCheck, LIVE_REFUSED: LIVE_REFUSED, liveOffWords: liveOffWords, liveStateWords: liveStateWords,
            liveStatusWord: liveStatusWord, liveGroups: liveGroups, historyList: historyList, cmdFilter: cmdFilter, pasteWhy: pasteWhy, draftText: draftText,
            MAX_PROMPT: MAX_PROMPT, PREFS_VERSION: PREFS_VERSION, cmdList: cmdList, cmdMatches: cmdMatches, canonical: canonical, PREF_ENUMS: PREF_ENUMS, PREF_BOOLS: PREF_BOOLS, SIZES: SIZES,
@@ -2120,7 +2150,7 @@ async function poll() {
   const gen = keptGen;
   try {
     const r = await gh("GET", outPath(), null, { etag: etag });
-    if (r && r.notModified) { renderConn(); renderActivity(); prefetchFiles(); return; }
+    if (r && r.notModified) { feedReadAt = Date.now(); renderConn(); renderActivity(); prefetchFiles(); applyGo(); return; }
     if (!r || !r.content) {                                   // no feed: this phone was revoked at the Mac
       dropRead();
       renderAll(); return;
@@ -2140,6 +2170,7 @@ async function poll() {
     store.set("sealed", dec.decode(raw));
     if (!last || last.at !== st.at) lastChange = Date.now();
     last = st;
+    feedReadAt = Date.now();
     keepListed();
     if (viewing) {
       const sid = viewing;
@@ -2781,6 +2812,7 @@ function renderOutbox() {
     }
     box.appendChild(n);
   });
+  if (typeof renderActivity === "function") renderActivity();
 }
 function renderCards() {
   const box = $("cards"); clear(box);
@@ -2795,10 +2827,10 @@ function renderCards() {
       cardsShown[c.request_id] = now;
       if (prefs.haptics && navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
       if (prefs.sound) beep();
-      announce("Approval needed: " + PHONE.card(c, prefs, last.settings, level).title);
+      announce("Approval needed: " + PHONE.card(c, prefs, last.settings, level, last).title);
       setTimeout(renderCards, GTCON.CARD_GUARD_MS + 20);
     }
-    const w = PHONE.card(c, prefs, last.settings, level), n = el("div", "card");
+    const w = PHONE.card(c, prefs, last.settings, level, last), n = el("div", "card");
     n.setAttribute("role", "group"); n.setAttribute("aria-label", w.title);
     n.appendChild(el("h3", null, w.title));
     if (c.later === true && !w.allow) {                                 // answered later at the Mac: only why, no buttons
@@ -3059,20 +3091,14 @@ function sessionsSig(rows) { return JSON.stringify(rows.map(r => [r.sid, listTit
 function redrawSessions() {
   if (sheetOpen === "sessions" && sessionsSig(sessionRows()) !== sessionsDrawn) openSessions(true);
 }
-// The usage circle's rings, outermost first: the shown session's context, the week's usage, and the 5-hour window
-// when the usage reading carries it (usage.five_hour). -> [{ name, pct, tone }]
+// The usage tone the chips and the circle use for an allowance: 70% and up alert, 50% and up warn.
+const usageTone = p => p >= 70 ? "alert" : p >= 50 ? "warn" : "";
+// The usage circle's one ring: the week's usage (owner 2026-12-26: context and the 5-hour window are the bars at the
+// bottom left now). -> [{ name, pct, tone }]
 function circleRings() {
   const out = [], num = v => typeof v === "number" && isFinite(v);
-  const st = (last && last.session && last.session.stats) || {};
-  const vf = viewing ? feedRow(viewing) : null;
-  const pct = viewing ? (vf ? vf.context_pct : null) : st.context_pct;
-  if (num(pct)) {
-    const bar = GTCON.contextBar(pct, viewing ? null : st.context_tokens, st.context_points);
-    out.push({ name: "Context", pct: Math.round(pct), tone: bar && bar.tone !== "calm" ? bar.tone : "" });
-  }
-  const u = (last && last.usage) || {}, tone = p => p >= 70 ? "alert" : p >= 50 ? "warn" : "";
-  if (u.available && num(u.weekly_pct)) out.push({ name: "Week", pct: Math.round(u.weekly_pct), tone: tone(u.weekly_pct) });
-  if (u.available && num(u.five_hour)) out.push({ name: "5-hour window", pct: Math.round(u.five_hour), tone: tone(u.five_hour) });
+  const u = (last && last.usage) || {};
+  if (u.available && num(u.weekly_pct)) out.push({ name: "Week", pct: Math.round(u.weekly_pct), tone: usageTone(u.weekly_pct) });
   return out;
 }
 // One small circle after the chips; a tap (or Enter/Space) writes the numbers as text. Its colours are the chips' own,
@@ -3141,6 +3167,40 @@ function renderChips() {
                s ? (sessionTitle(feedRow(s.id)) || "session " + s.id.slice(0, 6)) : "gt phone");
   redrawSessions();
 }
+// The open session's context bar (the console's own contextBar and ctxTone, over the figure the feed sends) and the
+// 5-hour bar beside it (usage.five_hour). Each is hidden when its figure is missing: never drawn as zero.
+function renderCtxBars() {
+  const box = $("ctxbars");
+  if (!box) return;
+  clear(box);
+  const num = v => typeof v === "number" && isFinite(v);
+  const s = last && last.session, st = (s && s.stats) || {};
+  const bars = [];
+  if (viewing || s) {
+    const vf = viewing ? feedRow(viewing) : null;
+    const pct = viewing ? (vf ? vf.context_pct : null) : st.context_pct;
+    const tokens = viewing ? null : st.context_tokens;
+    const bar = num(pct) ? GTCON.contextBar(pct, tokens, st.context_points) : null;
+    if (bar) {
+      const tone = GTCON.ctxTone({ context_pct: pct, context_tokens: tokens, context_points: st.context_points });
+      bars.push({ t: bar.t, tone: tone === "calm" ? "" : String(tone || ""), label: "Context " + Math.round(pct) + "%" });
+    }
+    const u = (last && last.usage) || {};
+    if (u.available && num(u.five_hour)) {
+      const p = Math.round(u.five_hour), n = Math.max(0, Math.min(10, Math.round(p / 10)));
+      const at = Array.isArray(u.five_hour_points) ? u.five_hour_points : null;
+      bars.push({ t: "5-HOUR " + p + "% " + "\u2588".repeat(n) + "\u2591".repeat(10 - n),
+                  tone: at ? (p >= at[1] ? "alert" : p >= at[0] ? "warn" : "") : usageTone(p),
+                  label: "5-hour allowance " + p + "%" });
+    }
+  }
+  bars.forEach(b => {
+    const n = el("span", "ctxbar" + (b.tone ? " " + b.tone : ""), b.t);
+    n.setAttribute("aria-label", b.label);
+    box.appendChild(n);
+  });
+  box.hidden = !bars.length;
+}
 function renderConn(err) {
   const c = $("conn"); clear(c);
   const nowS = Date.now() / 1000;
@@ -3174,9 +3234,21 @@ function renderViewing() {
   back.onclick = () => { viewing = null; viewDoc = null; rowsSeen = {}; renderAll(); };
   v.appendChild(back);
 }
+// what is happening to this session, always said (owner 2026-12-26): a message on its way first, then the turn, else ready
+function statusWords() {
+  const s = last.session || {};
+  if (!s.id) return "";
+  const mine = outbox.filter(o => o.sid === s.id && o.state !== "refused" && Date.now() - o.at <= ACK_WAIT_MS);
+  const newest = mine[mine.length - 1];
+  if (newest && newest.state === "sending") return newest.id ? "Sent \u00b7 waiting for the Mac\u2026" : "Sending\u2026";
+  const run = PHONE.activity(last, GTCON.viewFor(PHONE.levelOf(prefs, last.settings)), Date.now());
+  if (run) return run;
+  if (newest) return "Delivered \u00b7 waiting for Claude\u2026";
+  return s.state === "idle" ? "Ready" : s.state === "ended" ? "Session ended" : "";
+}
 function renderActivity() {
   const a = $("activity");
-  const words = !viewing && prefs.activity && last ? PHONE.activity(last, GTCON.viewFor(PHONE.levelOf(prefs, last.settings)), Date.now()) : "";
+  const words = !viewing && prefs.activity && last ? statusWords() : "";
   a.textContent = words; a.hidden = !words;
 }
 function renderSugg() {
@@ -3498,7 +3570,9 @@ function renderAll() {
   renderHint();
   renderSessbar();
   renderTerminal();
+  renderActive();
   renderChips();
+  renderCtxBars();
   renderViewing();
   renderLog(currentEvents(), currentOpen());
   renderOutbox();
@@ -3513,6 +3587,47 @@ function renderAll() {
   notifyTurn();
   followBottom();
   lookSheet();
+  applyGo();
+}
+// ---- a tapped notification: sw.js names one fixed place (never anything the push said); the page goes there once a
+// fresh feed has been read: the waiting approval or question card, the live session, or the notifications list.
+const GO_PLACES = ["cards", "session", "notices"];
+let goWant = "", goAt = 0, feedReadAt = 0;
+function goTo(place) {
+  if (GO_PLACES.indexOf(place) < 0) return;
+  goWant = place; goAt = Date.now();
+  if (sheetOpen) closeSheet();
+  if (place !== "notices" && viewing) { viewing = null; viewDoc = null; rowsSeen = {}; }
+}
+function applyGo() {
+  if (!goWant || !last || feedReadAt < goAt) return;
+  const place = goWant; goWant = "";
+  if (place === "notices") { openNotices(); return; }
+  if (place === "cards") {
+    const card = $("cards").querySelector(".card");
+    if (card) {
+      stick = false;
+      try { card.scrollIntoView({ block: "center" }); } catch (e) { card.scrollIntoView(); }
+      announce("Approval needed: " + (card.getAttribute("aria-label") || ""));
+      return;
+    }
+    say("note", "That request was already answered.");
+  }
+  toBottom();
+}
+function openNotices() {
+  openSheet("notices", "Notifications");
+  const b = $("sheet-body"); clear(b);
+  const list = (last && Array.isArray(last.alerts) ? last.alerts : [])
+    .filter(a => a && Number.isInteger(a.id) && typeof a.text === "string").slice().reverse();
+  if (!list.length) b.appendChild(el("p", "muted", "No notifications from the Mac right now."));
+  list.forEach((a, i) => {
+    const row = el("div", "ro");
+    row.appendChild(el("span", null, a.text));
+    row.appendChild(el("span", null, typeof a.at === "number" ? PHONE.ago(Date.now() / 1000 - a.at) : ""));
+    if (i === 0) row.setAttribute("aria-current", "true");
+    b.appendChild(row);
+  });
 }
 
 // ---- the composer
@@ -4013,6 +4128,81 @@ function stillRemoved(rows) {
   if (changed) keepRemoved();
   return rows.filter(r => !(r.sid in removed) || r.focus || r.sid === viewing);
 }
+function openRow(r) {
+  closeSheet();
+  setWant("");
+  if (r.promptable) {
+    viewing = null; viewDoc = null;
+    if (!r.focus) {
+      setWant(r.sid);
+      const drop = () => { if (wantSid === r.sid) { setWant(""); renderComposer(); } };
+      Promise.resolve(act("focus", { session: r.sid }, null)).then(id => { if (!id) drop(); }, drop);
+      say("note", "Switching to that session…");
+    }
+  }
+  else {
+    const sid = r.sid;
+    viewing = sid;
+    viewDoc = fromFile(sid) ? { sid: sid, at: 0, doc: viewCache[sid] } : null;
+    // a file the feed lists is read again when it changes; the Mac is asked for any other
+    if (!viewDoc || !(last && last.files && Object.prototype.hasOwnProperty.call(last.files, sid))) askView(sid);
+  }
+  rowsSeen = {}; renderAll();
+}
+// Hold a session for its details and its name (owner 2026-12-26); a tap still opens it.
+function holdable(btn, r) {
+  if (typeof btn.addEventListener !== "function") return;
+  let t = null, held = false;
+  const stop = () => { if (t) clearTimeout(t); t = null; };
+  const show = () => { stop(); held = true; openSessionInfo(r); };
+  const tap = btn.onclick;
+  btn.onclick = e => { if (held) { held = false; return; } if (tap) tap(e); };
+  btn.addEventListener("touchstart", () => { held = false; stop(); t = setTimeout(show, 500); }, { passive: true });
+  ["touchend", "touchmove", "touchcancel"].forEach(k => btn.addEventListener(k, stop, { passive: true }));
+  btn.addEventListener("contextmenu", e => { e.preventDefault(); if (!held) show(); });
+}
+function openSessionInfo(r) {
+  openSheet("sessinfo", listTitle(r));
+  const b = $("sheet-body"); clear(b);
+  const f = feedRow(r.sid) || {};
+  [["Kind", f.terminal ? "Terminal" : "Console"], ["State", r.promptable ? "live" : r.stateWord], ["Doing", f.status],
+   ["Model", r.model], ["Context", typeof f.context_pct === "number" ? f.context_pct + "%" : ""],
+   ["Started", r.started], ["Ended", r.live ? "" : r.ended], ["First message", f.first_prompt], ["Id", String(r.sid).slice(0, 8)]]
+    .forEach(x => { if (x[1]) b.appendChild(el("p", "muted", x[0] + ": " + x[1])); });
+  if (can("rename")) {
+    const name = el("input"); name.type = "text"; name.maxLength = 60; name.value = listTitle(r);
+    name.setAttribute("aria-label", "Session name");
+    const save = el("button", "srow", "Save name"); save.type = "button";
+    save.onclick = () => { closeSheet(); act("rename", { session: r.sid, label: name.value.trim() }, null); };
+    b.appendChild(name); b.appendChild(save);
+  }
+  const open = el("button", "srow", "Open this session"); open.type = "button";
+  open.onclick = () => openRow(r);
+  b.appendChild(open);
+}
+let activeDrawn = "";
+function renderActive() {
+  const box = $("active");
+  if (!box) return;
+  const live = sessionRows().filter(r => r.live);
+  const groups = [["Console", []], ["Terminal", []]];
+  live.forEach(r => groups[(feedRow(r.sid) || {}).terminal ? 1 : 0][1].push(r));
+  const sig = JSON.stringify(live.map(r => [r.sid, listTitle(r), r.focus, (feedRow(r.sid) || {}).status, (feedRow(r.sid) || {}).terminal]));
+  if (sig === activeDrawn) return;                  // an unchanged list is left alone: a hold on a row survives a poll
+  activeDrawn = sig;
+  clear(box);
+  groups.forEach(g => {
+    box.appendChild(el("h3", null, g[0] + " (" + g[1].length + ")"));
+    g[1].forEach(r => {
+      const btn = el("button", "srow" + (r.focus ? " live" : "")); btn.type = "button";
+      btn.appendChild(el("span", null, listTitle(r)));
+      btn.appendChild(el("span", "sub", [r.focus ? "open now" : "", (feedRow(r.sid) || {}).status, r.model].filter(Boolean).join(" \u00b7 ")));
+      btn.onclick = () => { $("menu").open = false; openRow(r); };
+      holdable(btn, r);
+      box.appendChild(btn);
+    });
+  });
+}
 function openSessions(redraw) {
   // used directly as a click handler, so only an explicit true means "redraw in place"
   if (redraw !== true) openSheet("sessions", "Sessions");
@@ -4028,27 +4218,8 @@ function openSessions(redraw) {
     btn.appendChild(el("span", null, titleOf(r)));
     const f = feedRow(r.sid), pct = f && typeof f.context_pct === "number" ? "context " + f.context_pct + "%" : "";
     btn.appendChild(el("span", "sub", [r.promptable ? "live: prompts go here" : r.stateWord, pct, r.status, r.model, r.live ? "started " + r.started : "ended " + (r.ended || r.started)].filter(Boolean).join(" · ")));
-    btn.onclick = () => {
-      closeSheet();
-      setWant("");
-      if (r.promptable) {
-        viewing = null; viewDoc = null;
-        if (!r.focus) {
-          setWant(r.sid);
-          const drop = () => { if (wantSid === r.sid) { setWant(""); renderComposer(); } };
-          Promise.resolve(act("focus", { session: r.sid }, null)).then(id => { if (!id) drop(); }, drop);
-          say("note", "Switching to that session…");
-        }
-      }
-      else {
-        const sid = r.sid;
-        viewing = sid;
-        viewDoc = fromFile(sid) ? { sid: sid, at: 0, doc: viewCache[sid] } : null;
-        // a file the feed lists is read again when it changes; the Mac is asked for any other
-        if (!viewDoc || !(last && last.files && Object.prototype.hasOwnProperty.call(last.files, sid))) askView(sid);
-      }
-      rowsSeen = {}; renderAll();
-    };
+    btn.onclick = () => openRow(r);
+    holdable(btn, r);
     if (r.focus || r.sid === viewing) { b.appendChild(btn); return; }
     const line = el("div", "sline"), x = el("button", "srm"); x.type = "button";
     const mark = el("span", null, "\u2715"); mark.setAttribute("aria-hidden", "true");
@@ -4172,14 +4343,14 @@ const SETTINGS = [
   ["activity", "Show the activity line", null],
   ["modelChip", "Show the model", null],
   ["ctxChip", "Show the status chips", null, "Context, cache, shells, agents and the weekly reading, as the console shows them."],
-  ["circle", "Context and usage as one circle", null, "Rings for context, the week and the 5-hour window instead of the context and weekly chips; tap it for the numbers."],
+  ["circle", "Weekly usage as a circle", null, "A ring for the week's usage instead of the weekly chip (context and the 5-hour window show as bars under the box); tap it for the number."],
   ["stamps", "Timestamps", null],
   ["phoneTag", "Tag messages sent from the phone", null],
   ["motion", "Motion", { auto: "Follow the phone", reduce: "Reduce" }],
   ["Behaviour"],
   ["card", "Approval card's first button", { mac: "Follow the gt setting", allow: "Allow once", deny: "Deny" }, "Which button is highlighted. Every card still waits 0.7 s before it takes a tap."],
-  ["sugg", "Suggested prompts", null],
-  ["suggTap", "Tapping a suggestion", { fill: "Puts it in the box", send: "Sends it" }],
+  ["sugg", "Quick buttons (Continue, Explain\u2026)", null],
+  ["suggTap", "Tapping a quick button", { fill: "Puts it in the box", send: "Sends it" }],
   ["enterSends", "Return sends the message", null],
   ["autoscroll", "Follow new messages", null],
   ["haptics", "Vibrate on approvals and answers", null, "Where this browser can."],
@@ -4348,6 +4519,13 @@ function openSettings(refresh) {
   const sv = cfg && server(onServer);
   b.appendChild(ro("Repository", sv ? sv.repo + " (" + sv.branch + ")" : ""));
   b.appendChild(ro("GitHub requests left this hour", rate.left === null ? "not known yet" : String(rate.left)));
+  const app = $("app"), comp = $("composer");
+  if (window.getComputedStyle && app && comp) {       // the sizes a layout report needs (dead space under the box)
+    b.appendChild(ro("Screen sizes", [window.innerHeight, window.visualViewport ? Math.round(window.visualViewport.height) : "-",
+      document.documentElement.clientHeight, window.screen ? window.screen.height : "-", app.offsetHeight,
+      parseInt(getComputedStyle(app).paddingTop, 10), parseInt(getComputedStyle(comp).paddingBottom, 10),
+      navigator.standalone ? "app" : "tab"].join(" / ")));
+  }
   b.appendChild(ro("Screen wake lock", navigator.wakeLock ? "available" : "not available in this browser: keep the page open"));
   const tok = el("button", "srow", "Change the GitHub token"); tok.type = "button";
   tok.onclick = () => { const t = prompt("New GitHub token (fine-grained, contents read and write on that one repository)"); if (t && t.trim()) { setToken((cfg && cfg.api) || API_DEFAULT, t.trim()); say("note", store.get("token") === t.trim() ? "Token changed." : "The token was not saved: this browser's storage refused it."); } };
@@ -4487,6 +4665,7 @@ function wire() {
   if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
     navigator.serviceWorker.addEventListener("message", e => {
       if (e && e.data && e.data.gt === "push" && !document.hidden) kick(Math.max(0, rate.waitUntil - Date.now()));
+      if (e && e.data && e.data.gt === "go" && typeof e.data.go === "string") { goTo(e.data.go); kick(Math.max(0, rate.waitUntil - Date.now())); }
     });
   }
   const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -4548,6 +4727,8 @@ async function main() {
   useServer();
   show("app");
   wire();
+  const goHash = /^#go=([a-z]{1,20})$/.exec(location.hash || "");
+  if (goHash) { history.replaceState(null, "", location.pathname); goTo(goHash[1]); }
   try { removed = JSON.parse(store.get("removed") || "{}"); } catch (e) { removed = {}; }
   if (!removed || typeof removed !== "object" || Array.isArray(removed)) removed = {};
   Object.keys(removed).forEach(k => { if (typeof removed[k] !== "number") delete removed[k]; });
