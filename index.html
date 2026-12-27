@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HdKEMczzm+VygzLyNmdYYtYWOQR2b7CIUDxzuuDzQ6E='; style-src 'sha256-ip/2EsIJdooY57xMxhxUa0eGc40xYC0k+X9XRTmJJ84='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-w9gHGkvqAwCpei5tTaDtUvxd7CF/Ew9w0PEentJ+Ul4='; style-src 'sha256-kZrq1VxC5r48ho9Xg7DL506v/nZ2dlrJ/8x5o8/v8eU='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -57,8 +57,6 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 [hidden] { display: none !important; }
 #app { display: flex; flex-direction: column; height: 100%; max-width: 46rem; margin: 0 auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
-/* a solid strip under the status bar: without one iOS fades the header into it (owner 2026-12-26) */
-body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 30; }
 #top { background: var(--bg); display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid var(--line); }
 #b-sessions { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; text-align: center; line-height: 1.25; cursor: pointer; }
 #title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -171,13 +169,6 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 /* console-rows:end */
 .srow { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #active { max-height: 40vh; overflow-y: auto; padding: 0 12px; }
-/* A home-screen app on iOS measures 100% one status bar short (dead space under the box), and fades what sits just
-   under the status bar: use the whole screen and give the header air (owner 2026-12-26). */
-@media (display-mode: standalone) {
-  html, body, #app:not(.kb) { height: 100vh; }
-  #top { padding-top: 28px; }
-  #app:not(.kb) #composer { padding-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 14px)); }
-}
 .menurow { display: flex; align-items: flex-start; flex: 0 0 auto; }
 .menurow #menu { flex: 1 1 auto; min-width: 0; margin: 0; }
 .menurow #menu > summary, #b-quick { box-sizing: border-box; font: inherit; height: 44px; line-height: 44px; margin: 0; }
@@ -3328,13 +3319,16 @@ function renderActivity() {
   const words = !viewing && prefs.activity && last ? statusWords() : "";
   a.textContent = words; a.hidden = !words;
 }
+// owner 2026-12-26: wherever a prompt can be typed the buttons are there, working or idle, text in the box or not
+const BASE_SUGG = [{ label: "Continue", prompt: "Continue." }, { label: "Explain", prompt: "Explain that in more detail." },
+                   { label: "Summarize", prompt: "Summarize that in a few short lines." }];
 let quickOpen = false;
 function renderSugg() {
   const box = $("sugg"); clear(box);
   const canSend = !viewing && last && last.session && last.session.phone_prompts;
   const hits = canSend ? PHONE.cmdMatches(PHONE.cmdList(last), $("input").value) : [];
   const list = hits.length ? hits.map(h => ({ label: h.c, prompt: h.c + " ", cmd: true, d: h.d }))
-    : (canSend && prefs.sugg && !$("input").value && last.session.state === "idle" ? (last.suggestions || []) : []);
+    : (canSend && prefs.sugg ? ((last.suggestions || []).length ? last.suggestions : BASE_SUGG) : []);
   box.hidden = !list.length;
   box.className = quickOpen || hits.length ? "sugg open" : "sugg";
   const q = $("b-quick");
@@ -3347,6 +3341,8 @@ function renderSugg() {
   list.forEach(s => {
     const b = el("button", null, s.label); b.type = "button"; b.setAttribute("aria-label", (s.cmd ? "Command: " + s.d + " " : "Suggestion: ") + s.prompt);
     b.onclick = () => {
+      const typed_ = s.cmd ? "" : $("input").value.trim();
+      if (typed_) { $("input").value = typed_ + " " + s.prompt; autosize(); renderSugg(); $("input").focus(); return; }
       toBox(s.prompt);
       if (!s.cmd && prefs.suggTap === "send") sendPrompt();
     };
