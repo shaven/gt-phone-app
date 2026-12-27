@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PrsXduYA5rpP25BNGNTMyUFMVQmsl8ups2hBnp/A588='; style-src 'sha256-kZrq1VxC5r48ho9Xg7DL506v/nZ2dlrJ/8x5o8/v8eU='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PrsXduYA5rpP25BNGNTMyUFMVQmsl8ups2hBnp/A588='; style-src 'sha256-XIQNlphkO3nFzcryf0LEpPrpbuA7Gv73oEywvg41kno='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -58,6 +58,8 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 #app { display: flex; flex-direction: column; height: 100%; max-width: 46rem; margin: 0 auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 #top { background: var(--bg); display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+/* iOS fades what sits right under the status bar: a little air above the title (owner 2026-12-26) */
+@media (display-mode: standalone) { #top { padding-top: 14px; } }
 #b-sessions { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; text-align: center; line-height: 1.25; cursor: pointer; }
 #title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chips { display: flex; gap: 4px; justify-content: safe center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 2px; }
