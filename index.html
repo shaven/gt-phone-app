@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-w9gHGkvqAwCpei5tTaDtUvxd7CF/Ew9w0PEentJ+Ul4='; style-src 'sha256-kZrq1VxC5r48ho9Xg7DL506v/nZ2dlrJ/8x5o8/v8eU='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PrsXduYA5rpP25BNGNTMyUFMVQmsl8ups2hBnp/A588='; style-src 'sha256-kZrq1VxC5r48ho9Xg7DL506v/nZ2dlrJ/8x5o8/v8eU='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -3123,8 +3123,23 @@ function sessionTitle(row) {
   row = row || {};
   return [row.title, row.label, row.first_prompt].find(x => typeof x === "string" && x) || "";
 }
+// A name just saved here (owner 2026-12-26: "the name doesn't show updated"): shown at once, until the feed carries it,
+// the Mac refuses it, or a minute passes.
+let renamed = {};                                              // sid -> {name, at}
+function renamedName(sid) {
+  const n = renamed[sid];
+  if (!n) return "";
+  const f = feedRow(sid);
+  if ((f && (f.title || f.label) === n.name) || Date.now() - n.at > 60000) { delete renamed[sid]; return ""; }
+  return n.name;
+}
+async function renameSession(sid, name) {
+  if (name && can("rename")) { renamed[sid] = { name: name, at: Date.now() }; renderAll(); }
+  else delete renamed[sid];                                    // a cleared name: only the Mac knows what shows instead
+  if (!(await act("rename", { session: sid, label: name }, null, { session: sid }))) { delete renamed[sid]; renderAll(); }
+}
 function listTitle(r) {
-  return (sessionTitle(feedRow(r.sid)) || sessionTitle({ title: r.title, label: r.label, first_prompt: r.prompt })).slice(0, 80);
+  return (renamedName(r.sid) || sessionTitle(feedRow(r.sid)) || sessionTitle({ title: r.title, label: r.label, first_prompt: r.prompt })).slice(0, 80);
 }
 function promptAt(v) {
   if (typeof v === "number" && isFinite(v)) return v;
@@ -3231,8 +3246,8 @@ function renderChips() {
     }
   }
   const s = last && last.session, row = viewing && viewDoc && viewDoc.doc.session;
-  say("title", row ? (sessionTitle(feedRow(row.session_id)) || sessionTitle(row) || "session " + String(row.session_id || "").slice(0, 6)) :
-               s ? (sessionTitle(feedRow(s.id)) || "session " + s.id.slice(0, 6)) : "gt phone");
+  say("title", row ? (renamedName(row.session_id) || sessionTitle(feedRow(row.session_id)) || sessionTitle(row) || "session " + String(row.session_id || "").slice(0, 6)) :
+               s ? (renamedName(s.id) || sessionTitle(feedRow(s.id)) || "session " + s.id.slice(0, 6)) : "gt phone");
   redrawSessions();
 }
 // The open session's context bar (the console's own contextBar and ctxTone, over the figure the feed sends) and the
@@ -3476,6 +3491,7 @@ function renderAcks() {
     if (s.type === "prompt") { const o = outbox.filter(x => x.id === a.id)[0]; if (o) { o.state = a.ok ? "delivered" : "refused"; o.why = a.message; } }
     if (s.type === "approve" || s.type === "deny") delete cardLocked[s.request_id];
     if (s.type === "focus" && !a.ok && wantSid && (!s.session || s.session === wantSid)) { setWant(""); renderComposer(); }
+    if (s.type === "rename" && !a.ok) delete renamed[s.session];
     if (s.type === "look_set") { lookAck(a); return; }
     if (s.type === "start" && a.ok) { const m = /\(([0-9a-f]{8})\)/.exec(String(a.message || "")); if (m) pendingFocus = m[1]; }
     if (s.type === "accept_audit_cut") { journalSent = ""; journalAnswer = ""; }
@@ -4297,9 +4313,9 @@ function openSessionInfo(r) {
   if (f.first_prompt) b.appendChild(el("p", "infofirst", f.first_prompt));
   if (can("rename")) {
     const name = el("input"); name.type = "text"; name.maxLength = 60; name.value = listTitle(r);
-    name.setAttribute("aria-label", "Session name");
+    name.setAttribute("aria-label", "Session name"); name.id = "sess-name";
     const save = el("button", "srow", "Save name"); save.type = "button";
-    save.onclick = () => { closeSheet(); act("rename", { session: r.sid, label: name.value.trim() }, null); };
+    save.onclick = () => { closeSheet(); renameSession(r.sid, name.value.trim()); };
     b.appendChild(name); b.appendChild(save);
   }
   sessionExtras(b, r);
@@ -4410,7 +4426,7 @@ function openSessions(redraw) {
       const cur = ((PHONE.sessions(last, true, Date.now()).find(r => r.sid === s.id) || {}).label) || "";
       const name = prompt("A name for this session (empty clears it):", cur);
       if (name === null) return;
-      closeSheet(); act("rename", { session: s.id, label: name.trim() }, null);
+      closeSheet(); renameSession(s.id, name.trim());
     };
     [full, intr, stop].forEach(x => b.appendChild(x));
     if (can("rename")) b.appendChild(ren);
