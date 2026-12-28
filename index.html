@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-title" content="gt">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1a1a1c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PrsXduYA5rpP25BNGNTMyUFMVQmsl8ups2hBnp/A588='; style-src 'sha256-zu6Uo/yzvjHatFDdNSdr9Lk2q6XQA+zsxoXvH62egBU='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6/3klHVqalj107Ehg+Zt89GDUHQkv5cC/GKEXLhapQY='; style-src 'sha256-rSoJoiRN1NipegYKYhPde1aobx4EWoQOPmRaxxYGSN4='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -22,20 +22,25 @@
      (tests/test_gt_phone_page.py names the hashes it expects). The block between gtcon-copy markers is the gt
      console's own GTCON code (claude.html), copied verbatim: the same test checks every member is identical. -->
 <style>
-:root { --bg: #ffffff; --fg: #1d1d1f; --muted: #6e6e73; --line: #d9d9de; --card: #f4f4f6; --bubble: #ececf0;
-  --accent: #b4552d; --accent-fg: #ffffff; --ok: #1b7f3b; --bad: #b3261e; --warn: #8a5a00; --code: #f0f0f3;
+/* the frame's colours are the console's own (the .cl blocks below), theme by theme: --bg is --c-bg, --fg --c-fg,
+   --muted --c-dim, --line --c-line, --card and --code --c-panel, --accent --c-acc, --ok/--bad/--warn the same three,
+   --accent-fg the background, --bubble the console's --c-msg mix. Soft dark takes what it does not name from dark. */
+:root { --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --card: #f6f8fa;
+  --bubble: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  --accent: #0550ae; --accent-fg: #ffffff; --ok: #1a7f37; --bad: #cf222e; --warn: #9a6700; --code: #f6f8fa;
   --fs: 17px; --gap: 12px; --pad: 10px; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="soft"]):not([data-theme="contrast"]) { --bg: #1a1a1c;
-  --fg: #ececee; --muted: #a1a1a6; --line: #3a3a3e; --card: #262629; --bubble: #333338; --accent: #e08a62;
-  --accent-fg: #1a1a1c; --ok: #5cc27c; --bad: #ff7a70; --warn: #e0b04f; --code: #222225; color-scheme: dark; } }
-:root[data-theme="dark"] { --bg: #1a1a1c; --fg: #ececee; --muted: #a1a1a6; --line: #3a3a3e; --card: #262629;
-  --bubble: #333338; --accent: #e08a62; --accent-fg: #1a1a1c; --ok: #5cc27c; --bad: #ff7a70; --warn: #e0b04f;
-  --code: #222225; color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="soft"]):not([data-theme="contrast"]) { --bg: #0d1117;
+  --fg: #e6edf3; --muted: #8b949e; --line: #30363d; --card: #161b22; --accent: #79c0ff;
+  --accent-fg: #0d1117; --ok: #3fb950; --bad: #f85149; --warn: #d29922; --code: #161b22; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --line: #30363d; --card: #161b22;
+  --accent: #79c0ff; --accent-fg: #0d1117; --ok: #3fb950; --bad: #f85149; --warn: #d29922;
+  --code: #161b22; color-scheme: dark; }
 :root[data-theme="soft"] { --bg: #151b23; --fg: #c5d0dc; --muted: #94a3b3; --line: #3a4654; --card: #1d2630;
-  --accent: #8fc9ff; --accent-fg: #151b23; color-scheme: dark; }
-:root[data-theme="contrast"] { --bg: #000000; --fg: #ffffff; --muted: #e0e0e0; --line: #ffffff; --card: #000000;
-  --bubble: #1f1f1f; --accent: #ffd400; --accent-fg: #000000; --ok: #7dff9a; --bad: #ff8a80; --warn: #ffd400;
-  --code: #111111; color-scheme: dark; }
+  --accent: #8fc9ff; --accent-fg: #151b23; --ok: #3fb950; --bad: #f85149; --warn: #d29922;
+  --code: #1d2630; color-scheme: dark; }
+:root[data-theme="contrast"] { --bg: #000000; --fg: #ffffff; --muted: #e0e0e0; --line: #ffffff; --card: #0b0b0b;
+  --accent: #ffd60a; --accent-fg: #000000; --ok: #7cfc00; --bad: #ff7070; --warn: #ffd60a;
+  --code: #0b0b0b; color-scheme: dark; }
 :root[data-density="compact"] { --gap: 6px; --pad: 6px; }
 :root[data-density="roomy"] { --gap: 16px; --pad: 14px; }
 * { box-sizing: border-box; }
@@ -53,6 +58,36 @@ button.danger { color: var(--bad); border-color: var(--bad); }
 button.link { border: 0; background: none; color: var(--accent); padding: 4px 6px; min-height: 32px; }
 button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* the Work view: each table is wider than the screen and scrolls sideways in its own box; only the overdue words are red */
+.bscroll { overflow-x: auto; max-width: 100%; }
+.bscroll table { min-width: 760px; border-collapse: collapse; }
+.bscroll td.wtext { white-space: normal; min-width: 260px; }
+.work-overdue { color: var(--bad); font-weight: 600; }
+.work-next { margin: 4px 0 var(--gap); }
+/* the Builds view: each table keeps its width and scrolls sideways inside its own box, never squeezed */
+.bscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; border: 1px solid var(--line);
+  border-radius: 8px; margin: 6px 0; }
+.bscroll table { border-collapse: collapse; min-width: 640px; width: max-content; font-size: 0.9em; }
+.bscroll th, .bscroll td { white-space: nowrap; text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.bscroll th { color: var(--muted); font-weight: 600; }
+.bstate.run { color: var(--ok); }
+.bstate.bad { color: var(--bad); }
+.bstate.wait { color: var(--warn); }
+.bwait { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 6px 0; overflow-wrap: anywhere; }
+.bwait .t { font-weight: 600; }
+.bwait .at { color: var(--muted); font-size: 0.9em; }
+/* the slim bar above the message box while something waits, and the full-screen review over the chat */
+.rbar { display: flex; align-items: center; gap: 8px; padding: 4px var(--pad); border-top: 1px solid var(--line);
+  background: var(--card); }
+.rbar[hidden], .review[hidden] { display: none; }
+.rbar .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--bg);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.review .rv-top { display: flex; align-items: center; gap: 8px; padding: 4px var(--pad); border-bottom: 1px solid var(--line); }
+.review .rv-title { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.review .rv-head { padding: 6px var(--pad); color: var(--muted); overflow-wrap: anywhere; }
+.review .rv-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--pad) var(--pad); }
+.review .card .btns { position: sticky; bottom: 0; background: var(--bg); padding-top: 6px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
 #app { display: flex; flex-direction: column; height: 100%; max-width: 46rem; margin: 0 auto;
@@ -69,6 +104,8 @@ button.icon { border: 0; background: none; font-size: 1.3em; padding: 4px; }
 .chip.warn { color: var(--warn); border-color: var(--warn); }
 .chip.alert, .chip.bad { color: var(--bad); border-color: var(--bad); }
 .chip.ok { color: var(--ok); border-color: var(--ok); }
+/* a usage alert (a "cap" alert that names no session): a small dot on the header's title, the words are in the sessions sheet */
+#title[data-usage="1"]::after { content: "\25cf"; color: var(--warn); font-size: 0.6em; margin-left: 4px; vertical-align: super; }
 #conn { font-size: 0.78em; color: var(--muted); padding: 3px 12px; display: flex; gap: 8px; align-items: center;
   justify-content: center; flex-wrap: wrap; }
 /* notifications (owner ruling 2026-11-21): they bubble up in the upper right corner, over whatever is on screen, and stay
@@ -312,15 +349,24 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
 #ctxbars { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0.2em 0.9em; padding: 0.25em 0.6em 0;
   font-size: 0.72em; line-height: 1.3em; color: var(--muted); }
 #ctxbars .ctxbar { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+#ctxbars .ctxbar.ok { color: var(--ok); }
 #ctxbars .ctxbar.warn { color: var(--warn); }
 #ctxbars .ctxbar.alert { color: var(--bad); font-weight: 600; }
 /* Context just left of the middle, 5h just right of it: clear of the screen's rounded corners (owner 2026-12-26) */
 #ctxbars { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.4em; }
 #ctxbars .ctxbar:nth-child(odd) { justify-self: end; }
 #ctxbars .ctxbar:nth-child(even) { justify-self: start; }
+/* a context, 5-hour or weekly figure inside other text (session rows, session details): coloured by its level */
+.meter.ok { color: var(--ok); }
+.meter.warn { color: var(--warn); }
+.meter.alert { color: var(--bad); font-weight: 600; }
 /* The conversation shrinks; the strips around the box never do. A sideways-scrolling strip (the command and
    suggestion chips) may otherwise shrink to nothing when the keyboard takes the space. */
 #activity, .sugg, #composer, #note { flex: 0 0 auto; }
+.statline { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.statline #activity { flex: 1 1 auto; min-width: 0; }
+#b-need { margin: 2px 12px 2px auto; padding: 0.2em 0.8em; border: 1px solid var(--warn); border-radius: 999px;
+  color: var(--warn); font-size: 0.85em; font-weight: 700; white-space: nowrap; }
 /* history, commands, find, and long pastes held as chips */
 #tools, #find, #pastes { flex: 0 0 auto; display: flex; gap: 6px; align-items: center; }
 #tools { padding: 2px 12px; }
@@ -360,6 +406,15 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
 .cl[data-tint~="code"] :is(code, pre) { color: var(--gt-code); }
 .cl[data-tint~="link"] :is(a, h2, h3) { color: var(--gt-link); }
 .cl[data-tint~="ts"] .cl-ts { color: var(--gt-ts); }
+/* each kind of conversation line (gt-colours.css): only once paintLook has put that colour on the conversation box
+   (#log, #outbox), so an unset colour leaves the rows as they are; never the cards, sheets or menus */
+.cl[data-tint~="ans"] :is(.k-answer, .k-answer .cl-gl, .k-answer .cl-body) { color: var(--c-ans); }
+.cl[data-tint~="think"] :is(.k-thinking, .k-thinking .cl-gl, .k-thinking .cl-body) { color: var(--c-think); }
+.cl[data-tint~="tool"] :is(.k-step, .k-step .cl-gl, .k-step .cl-body) { color: var(--c-tool); }
+.cl[data-tint~="sys"] :is(.k-system, .k-system .cl-gl, .k-system .cl-body) { color: var(--c-sys); }
+.cl[data-tint~="err"] :is(.k-error, .k-error .cl-gl, .k-error .cl-body, .cl-row.warn) { color: var(--c-err); }
+.cl[data-tint~="note"] :is(.k-local, .k-local .cl-gl, .k-local .cl-body) { color: var(--c-note); }
+.cl[data-tint~="done"] :is(.k-done, .k-end) { color: var(--c-done); }
 .cl[data-wrap="off"] :is(.cl-text, pre) { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
 [data-tint~="fg"]:not(.cl) { color: var(--fg); }
 [data-tint~="bg"]:not(.cl) { background: var(--bg); }
@@ -380,7 +435,10 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
 .srow { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 10px 12px; }
 .srow .sub { display: block; font-size: 0.78em; color: var(--muted); }
 .srow.live { border-color: var(--accent); }
+.srow .needs { display: inline-block; margin-left: 0.6em; padding: 0 0.6em; border: 2px solid var(--warn); border-radius: 999px;
+  color: var(--warn); font-size: 0.8em; font-weight: 700; white-space: nowrap; }
 .sline { display: flex; gap: 6px; align-items: stretch; }
+#sess-q { box-sizing: border-box; width: 100%; font: inherit; margin: 4px 0; padding: 10px 12px; }
 .sline .srow { flex: 1; min-width: 0; }
 .srm { margin: 6px 0; min-width: 44px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -430,7 +488,10 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
     <div id="cards" aria-label="Approval requests"></div>
   </main>
   <button id="jump" type="button" hidden aria-label="Jump to the newest message">&#8595;</button>
-  <div id="activity" role="status"></div>
+  <div class="statline">
+    <div id="activity" role="status"></div>
+    <button id="b-need" type="button" hidden></button>
+  </div>
   <div class="menurow">
   <details id="menu">
     <summary aria-label="Menu: the other sessions">&#9776; Other sessions</summary>
@@ -449,12 +510,11 @@ td, th { border: 1px solid var(--line); padding: 3px 6px; }
     <div id="qa-answer" class="qa-answer"></div>
   </details>
   <div id="note" role="status"></div>
-  <div id="sugg" class="sugg" aria-label="Suggested prompts"></div>
+  <div id="sugg" class="sugg" aria-label="Quick buttons"><button id="clearctx" type="button" hidden>Clear context</button></div>
   <div id="tools" role="toolbar" aria-label="Input tools" hidden>
     <button id="b-history" type="button">History</button>
     <button id="b-commands" type="button">Commands</button>
     <button id="b-find" type="button">Find</button>
-    <button id="clearctx" type="button">Clear context</button>
   </div>
   <div id="composer">
     <div id="pastes" aria-label="Pasted text" hidden></div>
@@ -1054,6 +1114,7 @@ var GTCON = (function () {
                  state: r.state.slice(0, 32), stateWord: live ? (CON_STATES[r.state] || r.state.slice(0, 30)) : stateLabel("ended"),
                  model: typeof r.model === "string" && r.model ? modelWord(r.model) : "model not reported",
                  preset: pr ? pr.label : (r.preset || "preset not recorded"), presetId: pr ? pr.id : "" });
+      if (typeof r.claude_id === "string" && ATTACH_ID_RE.test(r.claude_id)) { out[out.length - 1].claude = r.claude_id; }
     });
     return out;
   }
@@ -1427,15 +1488,28 @@ var PHONE = (function () {
       if (typeof n === "number") { stats.agents = { length: n > 0 ? Math.min(Math.floor(n), 999) : 0 }; }
       var circle = prefs.circle === true;
       GTCON.statChips(stats).forEach(function (c) {
-        if (c.k === "context") { if (circle) { return; } c.t = "cxt: " + s.stats.context_pct + "%"; }
+        if (c.k === "context") {
+          if (circle) { return; }
+          c.t = "cxt: " + s.stats.context_pct + "%";
+          c.tone = c.tone === "calm" || !c.tone ? "ok" : c.tone;      // calm is green, never uncoloured
+        }
         out.push(c);
       });
       var u = st.usage || {};
-      if (!circle && u.available && typeof u.weekly_pct === "number") { out.push({ k: "weekly", t: "wk " + u.weekly_pct + "%", tone: u.weekly_pct >= 70 ? "alert" : u.weekly_pct >= 50 ? "warn" : "" }); }
+      if (!circle && u.available && typeof u.weekly_pct === "number") { out.push({ k: "weekly", t: "wk " + u.weekly_pct + "%", tone: meterTone(u.weekly_pct, u.weekly_points) }); }
     }
     runningChips(s.running).forEach(function (c) { out.push(c); });
     return out;
   }
+  // The 5-hour and weekly meters' level: "ok" below the warn point, "warn" from it, "alert" from the alert point. The
+  // points are the meter's own pair from the Mac (usage.five_hour_points, usage.weekly_points); 50 and 70 when absent.
+  function meterTone(p, points) {
+    var good = Array.isArray(points) && points.length === 2 && typeof points[0] === "number" && typeof points[1] === "number" &&
+      isFinite(points[0]) && isFinite(points[1]) && points[0] < points[1];
+    var warnAt = good ? points[0] : 50, alertAt = good ? points[1] : 70;
+    return p >= alertAt ? "alert" : p >= warnAt ? "warn" : "ok";
+  }
+  chips.meterTone = meterTone;               // the page's meters outside the pure block use this one rule
   // The running background agents and DART jobs, as the Mac footer's runningRows. View only: no stop control here.
   function runDur(secs) {
     if (typeof secs !== "number" || !(secs >= 0)) { return ""; }
@@ -1467,9 +1541,77 @@ var PHONE = (function () {
     rs.sort(function (a, b) { return (b.promptable ? 1 : 0) - (a.promptable ? 1 : 0); });
     return rs;
   }
+  // A time from the feed as epoch seconds (a number, digits, or a date text), or null when it is none of them.
+  function needTime(v) {
+    if (typeof v === "number" && isFinite(v)) { return v; }
+    if (typeof v === "string" && v) {
+      if (/^\d+(\.\d+)?$/.test(v)) { return Number(v); }
+      var t = Date.parse(v);
+      if (isFinite(t)) { return t / 1000; }
+    }
+    return null;
+  }
+  // Everything waiting on the person, oldest first. The feed gives no time a card was asked at, so:
+  // 1. the cards stay in the feed's own order (never moved because one merely expires sooner: a question and an
+  //    approval have different lifetimes, and a card may have no expiry at all);
+  // 2. only cards of the SAME kind, which share one lifetime, are put among their own places by expiry (the first of
+  //    them to expire was asked first);
+  // 3. a live session the Mac says is waiting with no card here goes by the start of its turn (the row's last_prompt):
+  //    before the first card whose own session's turn began later, else after the cards; such sessions among
+  //    themselves by that time, one without it last.
+  function needs(st) {
+    var here = (st && st.session && st.session.id) || "", seen = {}, rows = Object.create(null);
+    var list = (st && st.sessions) || [], cards = ((st && st.pending) || []).slice();
+    list.forEach(function (r) { if (r && typeof r.session_id === "string") { rows[r.session_id] = r; } });
+    function since(sid) { var r = rows[sid]; return r ? needTime(r.last_prompt) : null; }
+    var places = {}, ordered = cards.slice();
+    cards.forEach(function (c, i) {
+      if (c && typeof c.expires_at === "number" && isFinite(c.expires_at)) {
+        var k = "k:" + String(c.kind);
+        (places[k] = places[k] || []).push(i);
+      }
+    });
+    Object.keys(places).forEach(function (k) {
+      var at = places[k];
+      var byAge = at.slice().sort(function (a, b) { return (cards[a].expires_at - cards[b].expires_at) || (a - b); });
+      at.forEach(function (pos, j) { ordered[pos] = cards[byAge[j]]; });
+    });
+    var out = ordered.map(function (c) { var sid = typeof c.session === "string" ? c.session : here; seen[sid] = true; return { sid: sid, card: c }; });
+    var alone = [];
+    list.forEach(function (r, i) {
+      if (r && r.live && !seen[r.session_id] && (r.state === "waiting_approval" || r.state === "waiting_on_terminal_prompt")) {
+        alone.push({ sid: r.session_id, at: needTime(r.last_prompt), i: i });
+      }
+    });
+    alone.sort(function (a, b) {
+      if (a.at === null || b.at === null) { return ((a.at === null ? 1 : 0) - (b.at === null ? 1 : 0)) || (a.i - b.i); }
+      return (a.at - b.at) || (a.i - b.i);
+    });
+    alone.forEach(function (s) {
+      var to = out.length, j, t;
+      if (s.at !== null) {
+        for (j = 0; j < out.length; j++) {
+          t = out[j].card ? since(out[j].sid) : null;
+          if (t !== null && t > s.at) { to = j; break; }
+        }
+      }
+      out.splice(to, 0, { sid: s.sid, card: null });
+    });
+    return out;
+  }
+  // A finished touch on the conversation: 1 = the next session (swiped left), -1 = the previous one, 0 = not a swipe.
+  // `chain` is the touched element and its parents up to the conversation: one that scrolls sideways (a table, a code
+  // box) or takes text keeps the finger to itself.
+  function swipeStep(dx, dy, chain) {
+    if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) { return 0; }
+    var held = (chain || []).some(function (n) {
+      return /^(INPUT|TEXTAREA|SELECT)$/.test(n.tag || "") || (n.scrollWidth || 0) > (n.clientWidth || 0) + 1;
+    });
+    return held ? 0 : dx < 0 ? 1 : -1;
+  }
   // What each scope lets this phone send (gt_phone_relay.SCOPES): the Mac checks again, this only shows early.
-  var SCOPE_TYPES = { watch: ["hello", "view", "focus", "push", "presence"],
-                      approve: ["approve", "deny", "answer", "stop", "interrupt", "accept_audit_cut", "window_close", "integrity_restore", "reveal", "permission_mode"],
+  var SCOPE_TYPES = { watch: ["hello", "view", "focus", "push", "presence", "page"],
+                      approve: ["approve", "deny", "answer", "stop", "interrupt", "accept_audit_cut", "window_close", "integrity_restore", "reveal", "away_answer", "permission_mode"],
                       approve_effects: ["access_decide"], grant_watch: ["follow"], live: [], look: ["look_set"], dispatch: ["prompt", "setting", "start", "engine", "engine_run", "note", "quickask", "rename", "model_set", "attach", "clear"] };
   // May a phone paired with `scopes` send `type`? Unknown scopes (an older feed): yes, the Mac decides.
   function scopeAllows(scopes, type) {
@@ -1536,7 +1678,8 @@ var PHONE = (function () {
   // A request's answer from the Mac, in words.
   var SENT_WORDS = { prompt: "Prompt", approve: "Allow once", deny: "Deny", stop: "Stop", interrupt: "Interrupt", view: "Session view",
                      setting: "Mac setting", accept_audit_cut: "Accept the journal cut", integrity_restore: "Restore gt's files",
-                     window_close: "Close the run window", start: "New session", engine: "Mac engine request", engine_run: "Mac engine" };
+                     window_close: "Close the run window", start: "New session", engine: "Mac engine request", engine_run: "Mac engine",
+                     mac_run: "Queue for your Mac" };
   // The two Mac settings this phone may change (gt_phone_relay.PHONE_SETTABLE) and their only values; the Mac
   // checks the same list again and refuses anything else. Every other Mac setting is changed at the Mac.
   var MAC_SETTABLE = { ui_card_default: { allow: "Allow once", deny: "Deny" },
@@ -1737,7 +1880,7 @@ var PHONE = (function () {
            MAX_PROMPT: MAX_PROMPT, PREFS_VERSION: PREFS_VERSION, cmdList: cmdList, cmdMatches: cmdMatches, canonical: canonical, PREF_ENUMS: PREF_ENUMS, PREF_BOOLS: PREF_BOOLS, SIZES: SIZES,
            prefsDefaults: prefsDefaults, cleanPrefs: cleanPrefs, levelOf: levelOf, pollMs: pollMs, rateWait: rateWait, ago: ago,
           feedOk: feedOk, dragAllowed: dragAllowed, userText: userText, safeHref: safeHref, inline: inline, blocks: blocks, rows: rows, activity: activity, card: card,
-           chips: chips, sessions: sessions, composerWhy: composerWhy, promptCheck: promptCheck, ackWords: ackWords,
+           needs: needs, chips: chips, sessions: sessions, swipeStep: swipeStep, composerWhy: composerWhy, promptCheck: promptCheck, ackWords: ackWords,
            auditWords: auditWords, MAC_SETTABLE: MAC_SETTABLE, macSettingWhy: macSettingWhy, macSettingNow: macSettingNow,
            heldWhy: heldWhy, integrityCard: integrityCard, restoreWords: restoreWords, SCOPE_TYPES: SCOPE_TYPES,
            scopeAllows: scopeAllows, viewMerge: viewMerge, startSheet: startSheet, startCheck: startCheck,
@@ -1803,7 +1946,10 @@ let reveal = {}, revealTimer = null;
 // The sessions' files read ahead (opened in memory only; see `kept`): what was last tried per session ({pair, newest, at}),
 // and which held docs came from a file (not from a view the Mac was asked for).
 let fileTried = {}, fileDocs = new WeakSet(), prefetching = false;
-let cardRead = {};                   // what was read of a full approval: "request_id:action_hash" -> {top, read}
+let cardTop = {};                    // where a full approval's box was scrolled to: "request_id:action_hash" -> scrollTop
+// A card left in "Sent: waiting for the Mac." is unlocked again this long after the tap, while the Mac still lists it.
+const CARD_UNLOCK_MS = 15000;
+let cardLockAt = {};                 // request id -> when its card was locked by a tap
 // Input features, all in this page's memory only: what was typed here, long pastes, the find in the conversation.
 let typed = [], histAt = -1, histDraft = "";
 let pastes = GTCON.Pastes();
@@ -1853,6 +1999,11 @@ function say(id, text) {
     if (text && !/\bnot\b|fail|refus|error|cannot|pair/i.test(text)) noteTimer = setTimeout(() => say("note", ""), 8000);
   }
   if (id === "note") { const sn = document.getElementById("sheet-note"); if (sn) sn.textContent = text || ""; }   // the open sheet covers #note
+  // a slash command that only runs at the Mac (PHONE.promptCheck's words): the line in the box may be queued for it there
+  if (id === "note" && text && /other slash commands run at the Mac/.test(text)) {
+    const line = String($("input").value || "").trim();
+    if (line.charAt(0) === "/" && !macRunWhy(line) && can("mac_run")) $("note").appendChild(macRunButton(line));
+  }
 }
 function announce(text) { say("announce", ""); setTimeout(() => say("announce", text), 50); }
 
@@ -1972,6 +2123,67 @@ function applyPrefs() {
 // ---- the two servers (the tokens stay in this browser; requests omit credentials and referrer, and follow no redirect)
 // A token is used only when the address it was stored for is the address of the server called: a crafted pairing link
 // that names another address gets no stored token.
+// ---- choosing between the home server and GitHub (only when both are set up; with one server nothing here runs).
+// A try is one read of the feed at home with a 2 second limit: an answer (404 included) means home, anything else
+// means away. Tried when the page opens, becomes visible, the network changes, and every 60 seconds while on away.
+// A try never blocks reading from away and says nothing by itself. Every switch sends hello at once to the new
+// server (the Mac then moves the feed there) and clears etag.
+const HOME_TRY_MS = 2000, HOME_AGAIN_MS = 60000;
+let homeTry = { decided: false, busy: false, at: 0, n: 0, timer: null, sig: "", moved: 0 };
+function twoServers() { return !!(cfg && cfg.home && cfg.repo); }
+function homeArm() {
+  clearTimeout(homeTry.timer);
+  homeTry.timer = setTimeout(() => { homeTry.timer = null; if (twoServers() && onServer === "away") tryHome(); }, HOME_AGAIN_MS);
+}
+function serverNow(name, first) {
+  const sv = name === "home" ? server("home") : server("away");
+  if (!sv) return;
+  if (name === onServer && !first) return;                     // no switch: nothing is sent
+  onServer = name; rate = rates[name];
+  etag = "";
+  homeTry.moved = Date.now();
+  lastHello = Date.now();
+  act("hello", {}, null);                                      // every switch: hello at once to the new server
+  kick(0);
+}
+async function tryHome() {
+  if (!K || !twoServers() || homeTry.busy) return;
+  const run = ++homeTry.n, pair = cfg.pair;
+  homeTry.busy = true; homeTry.at = Date.now();
+  homeArm();
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  let stop = null, home = false;
+  try {
+    const limit = new Promise((res, rej) => {
+      stop = setTimeout(() => {
+        if (ctl) { try { ctl.abort(); } catch (e) { /* already done */ } }
+        rej(new Error("the home server did not answer"));
+      }, HOME_TRY_MS);
+    });
+    const read = gh("GET", outPath(), null, { on: "home", signal: ctl ? ctl.signal : undefined });
+    read.catch(() => { /* said nowhere */ });
+    await Promise.race([read, limit]);
+    home = true;
+  } catch (e) { home = false; }                                // silent for 2 s, or an error: away
+  clearTimeout(stop);
+  if (run !== homeTry.n) return;                               // the servers changed meanwhile
+  homeTry.busy = false;
+  if (!cfg || cfg.pair !== pair || !twoServers()) return;
+  const first = !homeTry.decided;
+  homeTry.decided = true;
+  serverNow(home ? "home" : "away", first);
+}
+function homeDue() {
+  if (!twoServers() || homeTry.busy) return;
+  if (!homeTry.decided || (onServer === "away" && Date.now() - homeTry.at >= HOME_AGAIN_MS)) tryHome();
+}
+function homeEvent() { if (twoServers() && !document.hidden) tryHome(); }
+try {
+  if (typeof document.addEventListener === "function") document.addEventListener("visibilitychange", homeEvent);
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") window.addEventListener("online", homeEvent);
+  const net = typeof navigator !== "undefined" ? navigator.connection : null;
+  if (net && typeof net.addEventListener === "function") net.addEventListener("change", homeEvent);
+} catch (e) { /* no such events here: the 60 second try still runs */ }
 function setToken(api, token) {
   store.del("token"); store.set("token.api", api);
   if (store.get("token.api") === api) store.set("token", token);     // never a token beside another server's address
@@ -1992,7 +2204,15 @@ function server(name) {
            token: store.get("token.api") === api ? store.get("token") : "",
            noToken: "no GitHub token on this phone (Settings, Change token)" };
 }
-function useServer() { onServer = cfg.repo ? "away" : "home"; rate = rates[onServer]; }
+function useServer() {
+  const sig = JSON.stringify([cfg.pair || "", cfg.repo || "", cfg.branch || "", cfg.api || "", cfg.home || null]);
+  const same = sig === homeTry.sig && homeTry.decided && !!cfg.home && !!cfg.repo;
+  homeTry.sig = sig;
+  if (same) { rate = rates[onServer]; return; }                // the same two servers: the choice made stands
+  if (!cfg.repo) onServer = "home"; else onServer = "away";
+  rate = rates[onServer];
+  homeTry.decided = false; homeTry.busy = false; homeTry.n += 1;   // with both set, home is tried first at the next read
+}
 function rateHeaders(r) {
   const g = k => (r.headers && r.headers.get) ? r.headers.get(k) : null;
   return { remaining: g("x-ratelimit-remaining"), reset: g("x-ratelimit-reset"), retryAfter: g("retry-after") };
@@ -2114,17 +2334,61 @@ function show(which) { ["pairing", "unpaired", "app"].forEach(s => { $(s).hidden
 // ---- requests to the Mac (sealed with K, signed with this phone's key)
 // A request that could not be written is kept and written again on the next ticks with the SAME id and bytes, until
 // its lifetime ends: the Mac's receipts make a retry safe (it never runs twice).
+// With both servers set, a request must arrive even when one of them drops out. A request with no receipt from the Mac
+// RESEND_MS after its first write, or whose first write failed for a network reason (asked, and no answer at all), is
+// written ONCE to the other server: the same id and the same sealed bytes as the first write (r.id, r.bytes), never
+// sealed again, so a passkey part is identical in both and the Mac's receipts run it once. Never past its lifetime
+// (REQUEST_LIFE_S, the request's exp), never for hello or presence, never after a known refusal (4xx), and never for a
+// request that is in the retry queue: the queue keeps its own rule, and a request is in one of the two only.
+const RESEND_MS = 20000;
+function otherServer(name) {
+  const o = name === "home" ? "away" : "home", sv = cfg && server(o);
+  return sv && sv.token ? o : "";                              // one server set (or no token for the other): nothing changes
+}
+function resendWords(first, other) {
+  return (first === "home" ? "The home server" : "GitHub") + " did not answer; sent through " +
+         (other === "home" ? "the home server" : "GitHub") + ".";
+}
+async function resendOther(r, type, first, other, until, pair) {
+  if (type === "hello" || type === "presence") return;         // never repeated by this path
+  const s = sent[r.id];
+  if (!s || s.queued || s.resent) return;                      // the receipt came (its entry is gone), or the queue has it, or done once
+  if (Date.now() > until) return;                              // expired: past its lifetime the Mac would refuse it anyway
+  if (!cfg || cfg.pair !== pair || otherServer(first) !== other) return;
+  s.resent = true;                                             // once only, whatever comes back
+  try { await putFile(r.path, r.bytes, other, r); }            // the original bytes, the other server
+  catch (e) { return; }
+  if (sent[r.id] === s) say("note", resendWords(first, other));
+}
 async function send(type, fields, extra) {
-  const r = await makeRequest(K, P, cfg.pair, type, fields, Date.now(), extra && extra.rid);
-  try { await putFile(r.path, r.bytes, null, r); }
+  const made = Date.now(), until = made + REQUEST_LIFE_S * 1000, pair = cfg.pair;
+  const r = await makeRequest(K, P, pair, type, fields, made, extra && extra.rid);
+  const plain = type === "hello" || type === "presence";       // never repeated, never recorded
+  const first = onServer, other = plain ? "" : otherServer(first);
+  let through = "";
+  try { await putFile(r.path, r.bytes, first, r); }
   catch (e) {
-    if (type === "hello" || type === "presence" || (extra && extra.noRetry)) throw e;
-    retryQ.push({ r: r, until: Date.now() + REQUEST_LIFE_S * 1000 });
-    sent[r.id] = Object.assign({ type: type, at: Date.now(), queued: true }, extra || {});
-    say("note", "Not sent yet (" + e.message + "): it is tried again with the same request.");
-    return r.id;
+    if (plain) throw e;
+    // a network failure only: the server was asked and gave no answer. A refusal (4xx), a missing token or a rate
+    // wait is not sent to the other server.
+    const network = r.unclear === first && !(e && e.status);
+    if (other && network && Date.now() <= until) {
+      try { await putFile(r.path, r.bytes, other, r); through = other; }
+      catch (e2) { r.unclear = first; }                        // as after the first try: the queue's rule is unchanged
+    }
+    if (!through) {
+      if (extra && extra.noRetry) throw e;                     // nothing recorded: it was not sent
+      retryQ.push({ r: r, until: Date.now() + REQUEST_LIFE_S * 1000 });
+      sent[r.id] = Object.assign({ type: type, at: Date.now(), queued: true }, extra || {});
+      say("note", "Not sent yet (" + e.message + "): it is tried again with the same request.");
+      return r.id;
+    }
   }
-  if (type !== "hello" && type !== "presence") sent[r.id] = Object.assign({ type: type, at: Date.now() }, extra || {});
+  if (!plain) {
+    sent[r.id] = Object.assign({ type: type, at: Date.now() }, extra || {});
+    if (through) { sent[r.id].resent = true; sent[r.id].through = through; say("note", resendWords(first, through)); }
+    else if (other) setTimeout(() => resendOther(r, type, first, other, until, pair), RESEND_MS);
+  }
   lastChange = Date.now();
   return r.id;
 }
@@ -2160,12 +2424,13 @@ async function act(type, fields, btn, extra) {
   if (btn) btn.disabled = true;
   try {
     const id = await send(type, fields, extra);
-    if (type !== "hello" && type !== "presence") { sentAt = Date.now(); if (type !== "prompt" && type !== "look_set") say("note", PHONE.ackWords(type, { ok: true }).replace(": done", ": sent, waiting for the Mac")); kick(1500); }
+    if (type !== "hello" && type !== "presence") { sentAt = Date.now(); if (type !== "prompt" && type !== "look_set" && !(sent[id] && sent[id].through)) say("note", PHONE.ackWords(type, { ok: true }).replace(": done", ": sent, waiting for the Mac")); kick(1500); }
     return id;
   }
   catch (e) { if (type !== "presence") say("note", e.message); if (btn) btn.disabled = false; return null; }
 }
 function hello(force) {
+  if (twoServers() && !homeTry.decided) { tryHome(); return; }   // sent once the server is chosen
   if (!force && Date.now() - lastHello < HELLO_MS) return;
   lastHello = Date.now();
   act("hello", {}, null);
@@ -2174,10 +2439,14 @@ function hello(force) {
 // ---- reading the feed
 async function poll() {
   if (kept.length && pairingOver()) forgetKept();
+  homeDue();                                                  // not awaited: a home try never blocks this read
   const gen = keptGen;
   try {
     const r = await gh("GET", outPath(), null, { etag: etag });
     if (r && r.notModified) { feedReadAt = Date.now(); renderConn(); renderActivity(); prefetchFiles(); applyGo(); return; }
+    if ((!r || !r.content) && twoServers() && Date.now() - homeTry.moved < ACK_WAIT_MS) {
+      renderConn(); return;                                   // just switched: the Mac has not moved the feed here yet
+    }
     if (!r || !r.content) {                                   // no feed: this phone was revoked at the Mac
       dropRead();
       renderAll(); return;
@@ -2186,6 +2455,11 @@ async function poll() {
     const st = JSON.parse(dec.decode(await unseal(K, "m2p", cfg.pair, outPath(), raw)));
     if (gen !== keptGen) return;                              // erased while this was read: it brings nothing back
     if (!PHONE.feedOk(st)) throw new Error("the Mac's feed has a shape this page does not know");
+    if (twoServers() && last && typeof last.at === "number" && st.at < last.at) {
+      // an older feed than the one on screen is never drawn: the server not in use holds an old copy
+      etag = r.__etag || "";
+      renderConn(); return;
+    }
     if (st.expired === true) {                                // one sealed notice, then no feed (D2 P5)
       dropRead();
       clearTimeout(timer); if (live.open) closeSheet(); show("unpaired");
@@ -2208,6 +2482,8 @@ async function poll() {
     prefetchFiles();
   } catch (e) {
     renderConn(e.message);
+    // home stopped answering (no HTTP status): one try decides, and a failed one switches to away
+    if (twoServers() && onServer === "home" && !(e && e.status) && Date.now() - homeTry.at >= HOME_TRY_MS) tryHome();
   } finally {
     renderLoading();
   }
@@ -2241,6 +2517,7 @@ function keepFile(sid, path, raw) { kept = kept.filter(k => k.sid !== sid).conca
 function dropRead() {
   const had = !!(last || viewDoc || Object.keys(viewCache).length);
   forgetKept(); store.del("sealed");
+  pageDrop();                                                     // the page copies go with the feed
   last = null; etag = ""; viewing = null; viewDoc = null; viewCache = {}; fileTried = {}; rowsSeen = {};
   $("qa-answer").textContent = "";
   if (wantSid) setWant("");
@@ -2379,7 +2656,7 @@ function askView(sid) { act("view", { session: sid, after: 0 }, null); }
 async function tick() {
   clearTimeout(timer);
   if (retryQ.length) await flushRetries();
-  if (!document.hidden) { await poll(); await liveRead(); hello(false); }
+  if (!document.hidden) { await poll(); await liveRead(); await pageRead(); hello(false); }
   const s = last && last.session;
   timer = setTimeout(tick, PHONE.pollMs({ hidden: document.hidden, pref: prefs.poll, busy: s && s.state !== "idle" && s.state !== "ended",
                                           card: !!(last && last.pending && last.pending.length), quietMs: Date.now() - lastChange,
@@ -2460,6 +2737,46 @@ function renderInline(parent, toks) {
     }
   });
 }
+// ---- "Queue for my Mac" (design-parity J17): one line from a reply's code block, or a slash command that only runs at
+// the Mac, is sent as `mac_run`. The Mac runs nothing until it is approved there. Only a one-line text of at most
+// MAC_RUN_MAX characters, and only a pairing with dispatch; the Mac checks again.
+const MAC_RUN_MAX = 2000, MAC_RUN_LANGS = ["bash", "sh", "zsh", "shell", "console"];
+const GT_CMD_LINE = /^\/gt(-[a-z0-9]+)?:[a-z0-9][a-z0-9-]*(\s|$)/;
+// -> "" when this text may be queued, else why not
+function macRunWhy(line) {
+  if (!line) return "There is nothing to queue.";
+  if (/[\r\n]/.test(line)) return "Copy only: just a one-line command can be queued for the Mac, and this block has more than one line.";
+  if (line.length > MAC_RUN_MAX) return "Copy only: a line queued for the Mac is at most 2,000 characters (this one is " + line.length + ").";
+  return "";
+}
+function macRunButton(line) {
+  const q = el("button", "link", "Queue for my Mac"); q.type = "button";
+  q.onclick = () => askMacRun(line, q);
+  return q;
+}
+// Shows the exact line and asks once, in a sheet the page draws itself (an installed web app may not show confirm()).
+// Nothing is sent until "Yes, queue" is tapped.
+function askMacRun(line, btn) {
+  const ASK = "Queue this for your Mac? It runs nothing until you approve it there.";
+  const go = () => { act("mac_run", { text: line }, btn); };
+  let b = null;
+  try { openSheet("macrun", "Queue for my Mac"); b = $("sheet-body"); clear(b); } catch (e) { b = null; }
+  if (!b) { if (confirm(ASK + "\n\n" + line)) go(); return; }
+  b.appendChild(el("div", "what whole", line));
+  b.appendChild(el("p", null, ASK));
+  const row = el("div", "btns"), no = el("button", "", "Cancel"), ok = el("button", "primary", "Yes, queue");
+  no.type = "button"; ok.type = "button";
+  let done = false;
+  no.onclick = () => { done = true; closeSheet(); };
+  ok.onclick = () => {
+    if (done) return;
+    done = true;
+    go();
+    closeSheet();
+  };
+  row.appendChild(no); row.appendChild(ok); b.appendChild(row);
+  no.focus();
+}
 function codeBox(b) {
   const box = el("div", "codebox"), bar = el("div", "bar"), pre = el("pre"), code = el("code", null, b.text);
   bar.appendChild(el("span", null, b.lang || "code"));
@@ -2468,7 +2785,15 @@ function codeBox(b) {
     const done = ok => { copy.textContent = ok ? "Copied" : "Copy failed"; setTimeout(() => { copy.textContent = "Copy"; }, 1500); };
     try { navigator.clipboard.writeText(b.text).then(() => done(true), () => done(false)); } catch (e) { done(false); }
   };
-  bar.appendChild(copy); pre.appendChild(code); box.appendChild(bar); box.appendChild(pre);
+  bar.appendChild(copy);
+  const line = String(b.text == null ? "" : b.text).trim();
+  let runWhy = "";
+  if (line && (MAC_RUN_LANGS.indexOf(String(b.lang || "").toLowerCase()) >= 0 || GT_CMD_LINE.test(line)) && can("mac_run")) {
+    runWhy = macRunWhy(line);
+    if (!runWhy) bar.appendChild(macRunButton(line));
+  }
+  pre.appendChild(code); box.appendChild(bar); box.appendChild(pre);
+  if (runWhy) box.appendChild(el("div", "tag", runWhy));
   return box;
 }
 // A long answer as sections (the console's own rules, the ANSWER block below): the lead, then each headed section behind a
@@ -2880,14 +3205,121 @@ function renderOutbox() {
   });
   if (typeof renderActivity === "function") renderActivity();
 }
+// ---- a waiting request: a slim bar above the message box, and the request full screen over the chat (E11). The card in
+// the view is renderCards' own; the bar has no Allow and no Deny. Every string goes in as text.
+let review = { id: "" }, reviewUi = null, reviewSent = {};   // the request open in the view; the parts; requests answered there
+function reviewButtonText() {
+  return "Review ›";
+}
+// The tap guard counts from the moment the request is shown in the view.
+function reviewGuard(id) {
+  if (cardsShown[id]) cardsShown[id] = Date.now();
+  setTimeout(renderCards, GTCON.CARD_GUARD_MS + 20);
+}
+function reviewReady(id) {
+  return GTCON.cardReady(cardsShown[id], Date.now());
+}
+function setupReview() {
+  if (reviewUi) return;
+  const chat = el("button", "link", "‹ Chat"), bar = el("div", "rbar"), box = el("div", "review"), top = el("div", "rv-top");
+  const title = el("span", "rv-title", "Waiting for you"), head = el("div", "rv-head"), scroll = el("div", "rv-scroll");
+  chat.type = "button"; chat.setAttribute("aria-label", "Back to the chat (answers nothing)");
+  chat.onclick = () => { reviewClose(); renderCards(); renderReviewBar(); };
+  bar.id = "rbar"; bar.hidden = true;
+  box.id = "review"; box.hidden = true;
+  box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Waiting for you");
+  top.appendChild(chat); top.appendChild(title);
+  box.appendChild(top); box.appendChild(head); box.appendChild(scroll);
+  const cards = $("cards");
+  if (cards) scroll.appendChild(cards);                        // #cards no longer sits in the conversation
+  const comp = $("composer");
+  if (comp && comp.parentNode && typeof comp.parentNode.insertBefore === "function") comp.parentNode.insertBefore(bar, comp);
+  else document.body.appendChild(bar);
+  document.body.appendChild(box);
+  reviewUi = { bar: bar, box: box, head: head, title: title, chat: chat };
+}
+// Every waiting card, oldest first (the first to expire).
+function reviewQueue() {
+  return last ? PHONE.needs(last).filter(x => x.card).map(x => x.card) : [];
+}
+function reviewWants(c) {
+  try { return PHONE.card(c, prefs, last.settings, PHONE.levelOf(prefs, last.settings), last).title; }
+  catch (e) { return c && c.kind === "question" ? "A question" : "An approval"; }
+}
+function reviewLeft(c) {
+  if (!c || typeof c.expires_at !== "number") return "";
+  const secs = c.expires_at - Date.now() / 1000;
+  return secs > 0 ? GTCON.secsWords(secs) + " left" : "time is up";
+}
+function reviewShow(id) {
+  setupReview();
+  review.id = id;
+  reviewGuard(id);
+  reviewUi.box.hidden = false;
+  renderReviewHead();
+  try { reviewUi.chat.focus(); } catch (e) { /* focus is a nicety */ }
+}
+function openReview(id) {
+  const q = reviewQueue(), c = q.filter(x => x.request_id === id)[0] || q[0];
+  if (!c) { say("note", "Nothing is waiting for you."); return; }
+  reviewShow(c.request_id);
+  renderCards();
+}
+function reviewClose() {
+  review.id = "";
+  if (reviewUi) reviewUi.box.hidden = true;
+}
+// The open request left the feed: answered here, the next opens (or the view closes); else it went away and that is said.
+function reviewGone() {
+  const id = review.id, mine = !!reviewSent[id];
+  delete reviewSent[id];
+  review.id = "";
+  const next = reviewQueue()[0];
+  if (mine && next) { reviewShow(next.request_id); return; }
+  reviewClose();
+  if (!mine) say("note", "The request you were reviewing went away (answered elsewhere or expired): the view was closed.");
+}
+function renderReviewHead() {
+  if (!reviewUi || !review.id || !last) return;
+  const q = reviewQueue(), at = q.map(c => c.request_id).indexOf(review.id), c = q[at];
+  if (!c) return;
+  const sid = typeof c.session === "string" ? c.session : (last.session && last.session.id) || "";
+  const f = feedRow(sid) || {};
+  const folder = String([f.folder, f.cwd, f.project].find(x => typeof x === "string" && x) || "").slice(0, 200);
+  const left = reviewLeft(c);
+  reviewUi.title.textContent = reviewWants(c) + (q.length > 1 ? " (" + (at + 1) + " of " + q.length + ")" : "");
+  clear(reviewUi.head);
+  reviewUi.head.appendChild(el("div", "rv-sess", "Session: " + (sessionTitle(f) || "session " + String(sid).slice(0, 6))));
+  if (folder) reviewUi.head.appendChild(el("div", "rv-folder", "Folder: " + folder));
+  if (left) reviewUi.head.appendChild(el("div", "rv-left", left));
+}
+function renderReviewBar() {
+  setupReview();
+  if (review.id && (viewing || !last || !last.session)) reviewClose();
+  const ui = reviewUi, q = !viewing && last && last.session ? reviewQueue() : [];
+  clear(ui.bar);
+  ui.bar.hidden = !q.length || !!review.id;
+  if (review.id) renderReviewHead();
+  if (ui.bar.hidden) return;
+  const first = q[0], left = reviewLeft(first), line = String(first.summary || "").split("\n")[0].slice(0, 120);
+  const words = (q.length > 1 ? q.length + " waiting · " : "") + reviewWants(first) + (left ? " · " + left : "") + (line ? " · " + line : "");
+  ui.bar.appendChild(el("span", "t", words));
+  const go = el("button", "primary", reviewButtonText()); go.type = "button";
+  go.setAttribute("aria-label", "Review: " + words);
+  go.onclick = () => openReview(first.request_id);
+  ui.bar.appendChild(go);
+}
 function renderCards() {
   const box = $("cards"); clear(box);
   if (viewing || !last || !last.session) return;
   const s = last.session, level = PHONE.levelOf(prefs, last.settings), now = Date.now();
   const open = {}, openRead = {};
   (last.pending || []).forEach(c => { open[c.request_id] = true; openRead[c.request_id + ":" + c.action_hash] = true; });
+  if (review.id && !open[review.id]) reviewGone();
+  Object.keys(reviewSent).forEach(k => { if (!open[k] && k !== review.id) delete reviewSent[k]; });
   Object.keys(cardsShown).forEach(k => { if (!open[k]) { delete cardsShown[k]; delete cardLocked[k]; delete cardPicks[k]; } });
-  Object.keys(cardRead).forEach(k => { if (!openRead[k]) { delete cardRead[k]; } });
+  Object.keys(cardLockAt).forEach(k => { if (!open[k]) { delete cardLockAt[k]; } });
+  Object.keys(cardTop).forEach(k => { if (!openRead[k]) { delete cardTop[k]; } });
   (last.pending || []).forEach(c => {
     if (!cardsShown[c.request_id]) {
       cardsShown[c.request_id] = now;
@@ -2896,6 +3328,12 @@ function renderCards() {
       announce("Approval needed: " + PHONE.card(c, prefs, last.settings, level, last).title);
       setTimeout(renderCards, GTCON.CARD_GUARD_MS + 20);
     }
+    // a tapped card still listed by the Mac CARD_UNLOCK_MS after the tap works again (a second answer is harmless)
+    if (!cardLocked[c.request_id]) delete cardLockAt[c.request_id];
+    else if (!cardLockAt[c.request_id]) { cardLockAt[c.request_id] = now; setTimeout(renderCards, CARD_UNLOCK_MS + 20); }
+    else if (now - cardLockAt[c.request_id] >= CARD_UNLOCK_MS) { delete cardLocked[c.request_id]; delete cardLockAt[c.request_id]; }
+    if (cardLocked[c.request_id]) reviewSent[c.request_id] = true;     // answered from the view: the next one opens
+    if (c.request_id !== review.id) return;                            // only the request open in the view is drawn
     const w = PHONE.card(c, prefs, last.settings, level, last), n = el("div", "card");
     n.setAttribute("role", "group"); n.setAttribute("aria-label", w.title);
     n.appendChild(el("h3", null, w.title));
@@ -2915,11 +3353,10 @@ function renderCards() {
     const asking = c.kind === "question" && w.allow && Array.isArray(c.questions) && c.questions.length > 0;
     const picks = cardPicks[c.request_id] || (cardPicks[c.request_id] = {});
     const askUi = { refreshers: [], refresh: () => {} };
-    // a tool or plan card with the whole request as rows: shown in full, Allow opens once it was scrolled to its end
+    // a tool or plan card with the whole request as rows: shown in full in its own scroll box
     const full = (c.kind === "tool" || c.kind === "plan") && w.allow && !!w.rows;
     const readKey = c.request_id + ":" + c.action_hash;
-    const isRead = () => !full || !!(cardRead[readKey] && cardRead[readKey].read === true);
-    let fullBox = null, readNote = null, allowBtn = null;
+    let fullBox = null;
     if (asking) {
       // a question Claude asked: each question with its options as buttons; one pick, or several when it is a multi-select
       c.questions.forEach(q => {
@@ -2965,13 +3402,12 @@ function renderCards() {
     } else if (full) {                                                  // every row, nothing cut, folded or left out
       fullBox = el("div", "what full");
       fullBox.tabIndex = 0;
-      fullBox.setAttribute("aria-label", "The whole request. Scroll to the end to allow.");
+      fullBox.setAttribute("aria-label", "The whole request.");
       w.rows.forEach(r => {
         fullBox.appendChild(el("div", "rn", r[0]));
         fullBox.appendChild(el("div", "rv", r[1]));
       });
       n.appendChild(fullBox);
-      if (!isRead()) { readNote = el("div", "why", "Scroll to the end to allow."); n.appendChild(readNote); }
     } else if (c.kind === "tool" && !w.tooLong) n.appendChild(el("div", "what whole", w.fields || "(no input)"));
     else if (c.kind === "tool") {                                       // never a cut command that looks like all of it
       n.appendChild(el("div", "why", w.why));
@@ -2992,7 +3428,7 @@ function renderCards() {
     } else if (w.detail) n.appendChild(el("div", "what", prefs.plain ? w.detail : w.label));
     if (c.expires_at) n.appendChild(el("div", "left", "No answer by " + GTCON.clock(c.expires_at) + " counts as Deny."));
     const held = PHONE.heldWhy(last), blocked = () => !!cardLocked[c.request_id] || !!PHONE.heldWhy(last);
-    const row = el("div", "btns"), ready = GTCON.cardReady(cardsShown[c.request_id], now), locked = !!cardLocked[c.request_id] || !!held;
+    const row = el("div", "btns"), ready = reviewReady(c.request_id), locked = !!cardLocked[c.request_id] || !!held;
     const other = typeof c.session === "string" && c.session !== s.id;
     const body = { session: other ? c.session : s.id, request_id: c.request_id, action_hash: c.action_hash };
     const deny = el("button", w.primary === "deny" ? "primary" : "danger", asking ? "Decline" : "Deny"); deny.type = "button";
@@ -3013,9 +3449,8 @@ function renderCards() {
       row.appendChild(send);
     } else if (w.allow) {
       const allow = el("button", w.primary === "allow" ? "primary" : "", "Allow once"); allow.type = "button";
-      allow.disabled = !ready || locked || !isRead();
-      allowBtn = allow;
-      allow.onclick = () => { if (!GTCON.cardReady(cardsShown[c.request_id], Date.now()) || blocked() || !isRead()) return; cardLocked[c.request_id] = true; approveCard(c.request_id, body); renderCards(); };
+      // never drawn disabled (owner 2026-12-27): a tap inside the guard, on a sent card or while gt is held is ignored
+      allow.onclick = () => { if (!GTCON.cardReady(cardsShown[c.request_id], Date.now()) || blocked()) return; cardLocked[c.request_id] = true; approveCard(c.request_id, body); renderCards(); };
       row.appendChild(allow);
     }
     if (c.show_it === true && !w.rows && !asking) {                     // held as a suspected credential: ask the Mac to show it here
@@ -3032,27 +3467,9 @@ function renderCards() {
     else if (locked) n.appendChild(el("div", "why", "Sent: waiting for the Mac."));
     box.appendChild(n);
     if (fullBox) {                                                      // measured only now: before this every size is 0
-      const fb = fullBox, st = cardRead[readKey] || (cardRead[readKey] = { top: 0, read: false });
-      const measure = () => {
-        if (!(fb.clientHeight > 0)) return;                             // a box of size 0 is not read
-        st.top = fb.scrollTop;
-        if (!st.read && fb.scrollHeight - fb.scrollTop - fb.clientHeight <= 4) st.read = true;   // never goes back to false
-        if (st.read) {
-          if (readNote) {
-            const rn = readNote; readNote = null;
-            rn.textContent = "";
-            rn.hidden = true;
-            if (rn.parentNode && typeof rn.parentNode.removeChild === "function") rn.parentNode.removeChild(rn);
-            else if (typeof rn.remove === "function") rn.remove();
-            else if (typeof n.removeChild === "function") { try { n.removeChild(rn); } catch (e) {} }
-          }
-          if (allowBtn) allowBtn.disabled = !GTCON.cardReady(cardsShown[c.request_id], Date.now()) || blocked();
-        }
-      };
-      fb.scrollTop = st.top;
-      measure();
-      fb.onscroll = measure;
-      if (typeof fb.addEventListener === "function") fb.addEventListener("scroll", measure);
+      const fb = fullBox;                                               // the place it was scrolled to survives a redraw
+      fb.scrollTop = cardTop[readKey] || 0;
+      fb.onscroll = () => { cardTop[readKey] = fb.scrollTop; };
     }
   });
 }
@@ -3168,18 +3585,39 @@ function sessionRows() {
   keyed.sort((a, b) => (b.at - a.at) || (a.i - b.i));
   return keyed.map(k => k.r).concat(unkeyed, rest);
 }
-function sessionsSig(rows) { return JSON.stringify(rows.map(r => [r.sid, listTitle(r)])); }
+function waitingSids() { const w = {}; if (last) PHONE.needs(last).forEach(x => { w[x.sid] = true; }); return w; }
+function needsMark() { return el("span", "needs", "\u25cf needs you"); }
+function sessionsSig(rows) {
+  const w = waitingSids(), ua = usageAlert();
+  return JSON.stringify([rows.map(r => [r.sid, listTitle(r), !!w[r.sid]]), ua ? [ua.id, ua.text] : null]);
+}
 function redrawSessions() {
   if (sheetOpen === "sessions" && sessionsSig(sessionRows()) !== sessionsDrawn) openSessions(true);
 }
-// The usage tone the chips and the circle use for an allowance: 70% and up alert, 50% and up warn.
-const usageTone = p => p >= 70 ? "alert" : p >= 50 ? "warn" : "";
+// The usage tone the chips, bars and the circle use for an allowance: its own points from the Mac, else 50 and 70.
+const usageTone = (p, points) => PHONE.chips.meterTone(p, points);
+// A tone as a class with a style rule behind it: calm is "ok" (green).
+const meterClass = t => t === "warn" ? "warn" : t === "alert" || t === "bad" ? "alert" : "ok";
+// The context points (the user's gt settings): the row's own when it carries them, else the live session's; null
+// means GTCON.contextBar's presets.
+function ctxPointsFor(row) {
+  const good = p => Array.isArray(p) && p.length === 2 && typeof p[0] === "number" && typeof p[1] === "number" &&
+    isFinite(p[0]) && isFinite(p[1]) && p[0] < p[1];
+  if (row && good(row.context_points)) return row.context_points;
+  const st = last && last.session && last.session.stats;
+  return st && good(st.context_points) ? st.context_points : null;
+}
+// A context figure's level class ("ok", "warn", "alert") by the console's own rule (GTCON.contextBar).
+function ctxLevel(pct, tokens, row) {
+  const bar = GTCON.contextBar(pct, typeof tokens === "number" && isFinite(tokens) ? tokens : null, ctxPointsFor(row));
+  return bar ? meterClass(bar.tone) : "ok";
+}
 // The usage circle's one ring: the week's usage (owner 2026-12-26: context and the 5-hour window are the bars at the
 // bottom left now). -> [{ name, pct, tone }]
 function circleRings() {
   const out = [], num = v => typeof v === "number" && isFinite(v);
   const u = (last && last.usage) || {};
-  if (u.available && num(u.weekly_pct)) out.push({ name: "Week", pct: Math.round(u.weekly_pct), tone: usageTone(u.weekly_pct) });
+  if (u.available && num(u.weekly_pct)) out.push({ name: "Week", pct: Math.round(u.weekly_pct), tone: usageTone(u.weekly_pct, u.weekly_points) });
   return out;
 }
 // One small circle after the chips; a tap (or Enter/Space) writes the numbers as text. Its colours are the chips' own,
@@ -3234,21 +3672,15 @@ function drawCircle(box) {
 function renderChips() {
   const box = $("chips"); clear(box);
   PHONE.chips(viewing ? null : last, prefs, Date.now() / 1000).forEach(c => box.appendChild(el("span", "chip" + (c.tone ? " " + c.tone : ""), c.t)));
+  const building = buildsRunning(Date.now() / 1000);          // only while the kept Builds copy is fresh and any runs
+  if (building) box.appendChild(el("span", "chip", buildsWords(building)));
   const ring = $("ring") || box;
   if (ring !== box) clear(ring);
   if (prefs.circle) drawCircle(ring);
   if (viewing && prefs.ctxChip && !prefs.circle) {
     const vf = feedRow(viewing), pct = vf ? vf.context_pct : null;
     if (typeof pct === "number" && isFinite(pct)) {
-      let tone = "";
-      try {
-        const st = last && last.session && last.session.stats;
-        if (st && typeof GTCON !== "undefined" && GTCON && typeof GTCON.contextBar === "function") {
-          const bar = GTCON.contextBar(pct, null, st.context_points);
-          if (bar && typeof bar.tone === "string") tone = bar.tone;
-        }
-      } catch (e) { tone = ""; }
-      box.appendChild(el("span", "chip" + (tone ? " " + tone : ""), "cxt: " + Math.round(pct) + "%"));
+      box.appendChild(el("span", "chip " + ctxLevel(pct, vf.context_tokens, vf), "cxt: " + Math.round(pct) + "%"));
     }
   }
   const s = last && last.session, row = viewing && viewDoc && viewDoc.doc.session;
@@ -3268,18 +3700,14 @@ function renderCtxBars() {
   if (viewing || s) {
     const vf = viewing ? feedRow(viewing) : null;
     const pct = viewing ? (vf ? vf.context_pct : null) : st.context_pct;
-    const tokens = viewing ? null : st.context_tokens;
-    const bar = num(pct) ? GTCON.contextBar(pct, tokens, st.context_points) : null;
-    if (bar) {
-      const tone = GTCON.ctxTone({ context_pct: pct, context_tokens: tokens, context_points: st.context_points });
-      bars.push({ t: bar.t, tone: tone === "calm" ? "" : String(tone || ""), label: "Context " + Math.round(pct) + "%" });
-    }
+    const tokens = viewing ? (vf && num(vf.context_tokens) ? vf.context_tokens : null) : st.context_tokens;
+    const bar = num(pct) ? GTCON.contextBar(pct, num(tokens) ? tokens : null, ctxPointsFor(viewing ? vf : null)) : null;
+    if (bar) bars.push({ t: bar.t, tone: meterClass(bar.tone), label: "Context " + Math.round(pct) + "%" });
     const u = (last && last.usage) || {};
     if (u.available && num(u.five_hour)) {
       const p = Math.round(u.five_hour), n = Math.max(0, Math.min(10, Math.round(p / 10)));
-      const at = Array.isArray(u.five_hour_points) ? u.five_hour_points : null;
       bars.push({ t: "5-HOUR " + p + "% " + "\u2588".repeat(n) + "\u2591".repeat(10 - n),
-                  tone: at ? (p >= at[1] ? "alert" : p >= at[0] ? "warn" : "") : usageTone(p),
+                  tone: usageTone(p, u.five_hour_points),
                   label: "5-hour allowance " + p + "%" });
     }
   }
@@ -3335,7 +3763,23 @@ function statusWords() {
   if (newest) return "Delivered \u00b7 waiting for Claude\u2026";
   return s.state === "idle" ? "Ready" : s.state === "ended" ? "Session ended" : "";
 }
+// "N need you" at the right of the status line; a tap goes to the oldest.
+function renderNeed() {
+  const b = $("b-need"), n = last ? PHONE.needs(last).length : 0;
+  b.hidden = !n;
+  b.textContent = n ? n + (n === 1 ? " needs you" : " need you") : "";
+  b.onclick = goNeed;
+}
+function goNeed() {
+  const first = last && PHONE.needs(last)[0];
+  if (!first) return;
+  if (!first.card) { const r = sessionRows().filter(x => x.sid === first.sid)[0]; if (r) openRow(r); return; }
+  if (viewing) { viewing = null; viewDoc = null; rowsSeen = {}; renderAll(); }
+  openReview(first.card.request_id);
+  say("note", "Needs you: " + (first.card.summary || first.card.kind || "a request"));
+}
 function renderActivity() {
+  renderNeed();
   const a = $("activity");
   const words = !viewing && prefs.activity && last ? statusWords() : "";
   a.textContent = words; a.hidden = !words;
@@ -3344,17 +3788,23 @@ function renderActivity() {
 const BASE_SUGG = [{ label: "Continue", prompt: "Continue." }, { label: "Explain", prompt: "Explain that in more detail." },
                    { label: "Summarize", prompt: "Summarize that in a few short lines." }];
 let quickOpen = false;
+// Clear context is one of the quick buttons (owner 2026-12-25): shown for the live session the phone may clear.
+function clearShown() {
+  const s = last && last.session;
+  return !!(s && !viewing && !wantSid && !/^(ended|exited|closed)$/.test(String(s.state || "")) && can("clear"));
+}
 function renderSugg() {
-  const box = $("sugg"); clear(box);
+  const box = $("sugg"), clr = $("clearctx"), clrOn = clearShown(); clear(box);
   const canSend = !viewing && last && last.session && last.session.phone_prompts;
   const hits = canSend ? PHONE.cmdMatches(PHONE.cmdList(last), $("input").value) : [];
   const list = hits.length ? hits.map(h => ({ label: h.c, prompt: h.c + " ", cmd: true, d: h.d }))
     : (canSend && prefs.sugg ? ((last.suggestions || []).length ? last.suggestions : BASE_SUGG) : []);
-  box.hidden = !list.length;
+  const any = list.length > 0 || clrOn;               // the row holds the suggestions and Clear context together
+  box.hidden = !any;
   box.className = quickOpen || hits.length ? "sugg open" : "sugg";
   const q = $("b-quick");
   if (q) {
-    q.hidden = !list.length || !!hits.length;
+    q.hidden = !any || !!hits.length;
     q.textContent = quickOpen ? "Close \u25be" : "Quick buttons \u25b8";
     q.setAttribute("aria-expanded", String(quickOpen));
     q.onclick = () => { quickOpen = !quickOpen; renderSugg(); };
@@ -3369,6 +3819,7 @@ function renderSugg() {
     };
     box.appendChild(b);
   });
+  if (clr) { clr.hidden = !clrOn; box.appendChild(clr); }   // always back in the row, so renderComposer finds it
 }
 // While Claude works the round button sends what is typed, as the web console does; with an empty box it interrupts.
 function sendAction(state, hasText) {
@@ -3412,12 +3863,12 @@ function renderComposer() {
   if (s && !viewing && !wantSid && sendAction(s.state, !why && composerHasText()) === "interrupt") { btn.textContent = "■"; btn.setAttribute("aria-label", "Interrupt the running turn"); btn.disabled = false; btn.className = "danger"; }
   else { btn.textContent = "↑"; btn.setAttribute("aria-label", "Send"); btn.disabled = !!why; btn.className = "primary"; }
   const clr = $("clearctx");
-  const ended = s && /^(ended|exited|closed)$/.test(String(s.state || ""));
-  clr.hidden = !(s && !viewing && !wantSid && !ended && can("clear"));
+  clr.hidden = !clearShown();
   clr.onclick = function () {
     const cur = last && last.session;
     if (!cur || viewing || wantSid) { return; }
     $("tools").hidden = true; $("b-more").setAttribute("aria-expanded", "false");
+    quickOpen = false; renderSugg();
     askClear(cur.id, () => act("clear", { session: cur.id }, null));
   };
   // the question is about one session: when another one is shown (or none), it goes away and nothing is sent
@@ -3499,9 +3950,15 @@ function renderAcks() {
     if (s.type === "focus" && !a.ok && wantSid && (!s.session || s.session === wantSid)) { setWant(""); renderComposer(); }
     if (s.type === "rename" && !a.ok) delete renamed[s.session];
     if (s.type === "look_set") { lookAck(a); return; }
+    if (s.type === "page") return;                             // a view's ask: its answer is the file, never a note
     if (s.type === "start" && a.ok) { const m = /\(([0-9a-f]{8})\)/.exec(String(a.message || "")); if (m) pendingFocus = m[1]; }
     if (s.type === "accept_audit_cut") { journalSent = ""; journalAnswer = ""; }
     if (s.type === "integrity_restore") { restoreSent = ""; restoreAnswer = PHONE.restoreWords(a); say("note", restoreAnswer); return; }
+    if (s.type === "mac_run") {                                // the relay's answer, in its words
+      const m = String(a.message || "");
+      say("note", a.ok ? (m || "Queued for your Mac: approve it there.") : "Not queued: " + (m || "the Mac refused it"));
+      return;
+    }
     if (s.type !== "prompt" || !a.ok) say("note", PHONE.ackWords(s.type, a));
   });
 }
@@ -3547,7 +4004,8 @@ function renderAlerts() {
   }
   alertTop = Math.max(alertTop || 0, top);
   const gone = alertsGone();
-  const shown = list.filter(a => gone.indexOf(a.id) < 0).slice(-3).reverse();
+  // a usage alert that names no session is not drawn over the page: it is the title's dot and the sessions sheet's line
+  const shown = list.filter(a => gone.indexOf(a.id) < 0 && !(a.kind === "cap" && !a.session)).slice(-3).reverse();
   box.hidden = !shown.length;
   shown.forEach(a => {
     const crit = a.kind === "notice" && a.level === "critical";
@@ -3560,6 +4018,38 @@ function renderAlerts() {
     row.appendChild(x);
     box.appendChild(row);
   });
+}
+// The usage alert: the newest "cap" alert that names no session, not dismissed, with the feed's usage.alerts in words.
+// -> { id, text } or null. Dismiss puts its id in alertsGone, so it stays gone until an alert with a new id comes.
+function usageAlert() {
+  const list = (last && Array.isArray(last.alerts) ? last.alerts : [])
+    .filter(a => a && Number.isInteger(a.id) && a.kind === "cap" && !a.session);
+  const u = last && last.usage, ua = u && Array.isArray(u.alerts) ? u.alerts : [];
+  if (!list.length || !ua.length) return null;
+  const top = list.reduce((m, a) => (a.id > m.id ? a : m), list[0]);
+  if (alertsGone().indexOf(top.id) >= 0) return null;
+  const num = v => typeof v === "number" && isFinite(v);
+  const words = ua.map(x => {
+    if (!x || typeof x !== "object" || !num(x.pct)) return "";
+    const w = String(x.window || x.kind || "").toLowerCase();
+    const at = num(x.alert) ? x.alert : num(x.threshold) ? x.threshold : null;
+    const name = /week/.test(w) ? "Weekly use" : /five|5/.test(w) ? "5-hour use" : /spend|cost|budget/.test(w) ? "Spend" : "";
+    if (!name) return "";
+    return name + " is at " + Math.round(x.pct) + "%." + (at !== null ? " Your alert number is " + Math.round(at) + "%." : "");
+  }).filter(Boolean);
+  return words.length ? { id: top.id, text: words.join(" ") } : null;
+}
+// The title's dot and the Sessions button's spoken "usage alert": on exactly while the sheet's line would show.
+function renderUsage() {
+  const t = $("title");
+  if (!t) return;
+  const on = !!usageAlert();
+  if (t.getAttribute("data-usage") !== (on ? "1" : "0")) t.setAttribute("data-usage", on ? "1" : "0");
+  const btn = (typeof t.closest === "function" && t.closest("button")) || t;
+  if (on) {
+    btn.setAttribute("aria-label", (String(t.textContent || "").trim() || "Sessions") + ", usage alert");
+    btn.setAttribute("data-ua", "1");
+  } else if (btn.getAttribute("data-ua")) { btn.removeAttribute("aria-label"); btn.removeAttribute("data-ua"); }
 }
 function renderTerminal() {
   const box = $("terminal"); clear(box);
@@ -3667,14 +4157,17 @@ async function sendQuickAsk() {
 }
 function renderAll() {
   lookSyncPrefs();
+  buildsRead();
   renderQuickAsk();
   renderAcks();
   renderConn();
   renderAlerts();
+  renderUsage();
   renderHint();
   renderSessbar();
   renderTerminal();
   renderActive();
+  buildsMenu();
   renderChips();
   renderCtxBars();
   renderViewing();
@@ -3683,11 +4176,13 @@ function renderAll() {
   renderIntegrity();
   renderJournal();
   renderCards();
+  renderReviewBar();
   renderActivity();
   renderSugg();
   renderComposer();
   refind(true);
   liveSync();
+  buildsSheet();
   notifyTurn();
   followBottom();
   lookSheet();
@@ -3708,11 +4203,10 @@ function applyGo() {
   const place = goWant; goWant = "";
   if (place === "notices") { openNotices(); return; }
   if (place === "cards") {
-    const card = $("cards").querySelector(".card");
-    if (card) {
-      stick = false;
-      try { card.scrollIntoView({ block: "center" }); } catch (e) { card.scrollIntoView(); }
-      announce("Approval needed: " + (card.getAttribute("aria-label") || ""));
+    const first = viewing ? null : reviewQueue()[0];
+    if (first) {
+      openReview(first.request_id);
+      announce("Approval needed: " + reviewWants(first));
       return;
     }
     say("note", "That request was already answered.");
@@ -4255,15 +4749,438 @@ function liveDraw() {
   });
 }
 
+// ---- Builds (design-phone-rich E4): the Mac's Builds digest (gt_phone_pages.builds_digest, the feed's `builds`
+// block), read only. The last good copy is kept in this page's memory only. Nothing in this view sends anything; every
+// string from the Mac goes in as text (el()).
+/* gt-phone-builds:begin -- the Builds view, drawn with el() and textContent only; nothing in it sends */
+var buildsKept = null, buildsDrawn = "", buildsBtn = null;
+const BUILDS_FRESH_S = 120;
+function buildsOk(d) {
+  return !!d && typeof d === "object" && !Array.isArray(d) && d.schema === 1 && d.page === "builds" &&
+    typeof d.as_of === "number" && isFinite(d.as_of) && Array.isArray(d.waiting) && Array.isArray(d.dart) && Array.isArray(d.agents);
+}
+function buildsRead() {
+  if (!last || !cfg) { buildsKept = null; return; }
+  const d = last.builds;
+  if (buildsOk(d) && (!buildsKept || d.as_of >= buildsKept.as_of)) buildsKept = d;
+}
+function buildsRows(a) { return (Array.isArray(a) ? a : []).filter(r => r && typeof r === "object" && !Array.isArray(r)).slice(0, 20); }
+function buildsText(v, cap) { return typeof v === "string" ? v.slice(0, cap) : typeof v === "number" && isFinite(v) ? String(v) : ""; }
+function buildsDur(v) {
+  if (typeof v !== "number" || !isFinite(v) || v < 0) return "";
+  v = Math.floor(v);
+  if (v < 60) return v + "s";
+  if (v < 3600) return Math.floor(v / 60) + "m";
+  if (v < 86400) return Math.floor(v / 3600) + "h " + Math.floor((v % 3600) / 60) + "m";
+  return Math.floor(v / 86400) + "d " + Math.floor((v % 86400) / 3600) + "h";
+}
+// the state is always said in words; the colour is only an addition
+function buildsTone(state) {
+  const k = String(state || "").trim().toLowerCase();
+  return k === "running" ? " run" : /fail|error|refused|stopped|blocked/.test(k) ? " bad" : /wait|held|queued/.test(k) ? " wait" : "";
+}
+// How many DART jobs run now: 0 unless the kept copy is under two minutes old.
+function buildsRunning(nowS) {
+  const d = buildsKept;
+  if (!d) return 0;
+  const age = nowS - d.as_of;
+  if (!(age < BUILDS_FRESH_S) || age < -BUILDS_FRESH_S) return 0;
+  return buildsRows(d.dart).filter(r => String(r.state || "").trim().toLowerCase() === "running").length;
+}
+function buildsWords(n) { return n + (n === 1 ? " build running" : " builds running"); }
+// The sources of a part that could not be read, each with its reason.
+function buildsWhy(d, names) {
+  const src = d.sources && typeof d.sources === "object" && !Array.isArray(d.sources) ? d.sources : {}, out = [];
+  names.forEach(n => {
+    const x = src[n];
+    if (x && typeof x === "object" && x.state !== "ok") out.push(n + ": " + (buildsText(x.why, 240) || buildsText(x.state, 40) || "not readable"));
+  });
+  return out;
+}
+// Under a part: why a source was not readable; "none" only when the part is empty and its sources were read.
+function buildsTail(box, d, n, names, missing) {
+  const why = buildsWhy(d, names);
+  why.forEach(w => box.appendChild(el("p", "muted", "Not readable (" + w + ")")));
+  if (!n && !why.length) box.appendChild(el("p", "muted", "none"));
+  if (typeof missing === "number" && missing > 0) box.appendChild(el("p", "muted", "+" + Math.floor(missing) + " more not shown"));
+}
+// A table in its own box that scrolls sideways. A cell is text, or [text, tone class] for a state.
+function buildsTable(label, heads, rows) {
+  const wrap = el("div", "bscroll"), t = el("table"), hr = el("tr");
+  wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", label + " (scrolls sideways)"); wrap.setAttribute("tabindex", "0");
+  wrap.style.overflowX = "auto"; wrap.style.maxWidth = "100%";          // the table scrolls in its own box, never the page
+  t.style.minWidth = "640px"; t.style.borderCollapse = "collapse";       // wider than the screen: never squeezed
+  const cell = n => { n.style.whiteSpace = "nowrap"; n.style.textAlign = "left"; n.style.padding = "4px 8px"; return n; };
+  heads.forEach(h => { const th = cell(el("th", null, h)); th.setAttribute("scope", "col"); hr.appendChild(th); });
+  t.appendChild(hr);
+  rows.forEach(cells => {
+    const tr = el("tr");
+    cells.forEach(c => tr.appendChild(cell(Array.isArray(c) ? el("td", "bstate" + c[1], c[0]) : el("td", null, c))));
+    t.appendChild(tr);
+  });
+  wrap.appendChild(t);
+  return wrap;
+}
+const buildsSig = () => buildsKept ? String(buildsKept.as_of) : "";
+// The whole view for one digest -> the element that holds it. Read only: no control in it sends anything.
+function buildsView(d, nowS) {
+  const b = el("div", "builds");
+  if (!d) { b.appendChild(el("p", "muted", "The Mac has not sent its Builds view yet.")); return b; }
+  b.appendChild(el("p", "muted", "Read only · updated " + PHONE.ago(Math.max(0, nowS - d.as_of))));
+  const waiting = buildsRows(d.waiting), dart = buildsRows(d.dart), agents = buildsRows(d.agents);
+  b.appendChild(el("h3", null, "Waiting for you (" + waiting.length + ")"));
+  waiting.forEach(r => {
+    const n = el("div", "bwait"), age = buildsDur(r.age_s), text = buildsText(r.text, 300);
+    n.appendChild(el("div", "at", [buildsText(r.source, 20), age ? age + " ago" : ""].filter(Boolean).join(" · ")));
+    n.appendChild(el("div", "t", buildsText(r.title, 80) || "(no title)"));
+    if (text) n.appendChild(el("div", null, text));
+    n.appendChild(el("div", "at", "Answer at the Mac."));
+    b.appendChild(n);
+  });
+  buildsTail(b, d, waiting.length, ["review", "active"], d.waiting_missing);
+  b.appendChild(el("h3", null, "DART jobs (" + dart.length + ")"));
+  if (dart.length) {
+    b.appendChild(buildsTable("DART jobs", ["Item", "State", "Stage", "Round", "Engine", "Time", "Result"], dart.map(r => {
+      const ran = buildsDur(r.elapsed_s), age = buildsDur(r.age_s), state = buildsText(r.state, 80);
+      return [buildsText(r.item, 80), [state, buildsTone(state)], buildsText(r.stage, 80), buildsText(r.rounds, 12),
+              buildsText(r.engine, 80), ran ? "running " + ran : age ? age + " ago" : "", buildsText(r.result, 160)];
+    })));
+  }
+  buildsTail(b, d, dart.length, ["dart"], d.dart_missing);
+  b.appendChild(el("h3", null, "Agents (" + agents.length + ")"));
+  if (agents.length) {
+    b.appendChild(buildsTable("Agents", ["Description", "Type", "Model", "State", "Time"], agents.map(r => {
+      const state = buildsText(r.state, 80);
+      return [buildsText(r.desc, 80), buildsText(r.type, 80), buildsText(r.model, 80), [state, buildsTone(state)], buildsDur(r.ran_s)];
+    })));
+  }
+  buildsTail(b, d, agents.length, ["agents"], d.agents_missing);
+  return b;
+}
+/* gt-phone-builds:end */
+// ---- the page files (design-phone-rich E2): phone/out/<pair>/page-<name>.json, read only while its view is open.
+// The view asks with `page {name}` when it opens and once a minute while it stays open and the page is visible;
+// closing it, "‹ Sessions" and hiding the page say `page {name: ""}` once. A copy is read when the feed's
+// pages.<name> time is newer than the one held (or none is held); it is kept in memory only, with its time.
+// "No answer from the Mac yet." is judged only by a time from the Mac (the feed's or the copy's) at or after the
+// first unanswered ask: a resend never moves that moment, and an old file read again is not an answer.
+var PAGE_NAMES = ["work", "builds"], PAGE_AGAIN_MS = 60000, PAGE_LATE_MS = 20000;
+var PAGE_ASKS = { work: { name: "work" }, builds: { name: "builds" }, off: { name: "" } };
+var pages = {};                       // name -> { doc, at (the copy's time, Mac seconds), readAt }
+var pageView = { name: "", gen: 0, timer: null, lateTimer: null, hiddenSaid: false, tried: "", err: "", busy: false };
+var pageAsked = 0;                    // when the first unanswered `page` ask went (phone ms); 0: answered or none
+var workBtn = null;
+function pagePath(pair, name) { return "phone/out/" + pair + "/page-" + name + ".json"; }
+function pageClock(s) {
+  const d = new Date(s * 1000);
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+// The feed's time for a page file: pages.<name> as a number or {at}; null when it lists none.
+function pageTime(name) {
+  const p = last && last.pages && typeof last.pages === "object" ? last.pages[name] : undefined;
+  const t = p && typeof p === "object" ? p.at : p;
+  return typeof t === "number" && isFinite(t) ? t : null;
+}
+function pageDocTime(doc) {
+  const t = doc && typeof doc === "object" ? (typeof doc.as_of === "number" ? doc.as_of : doc.at) : null;
+  return typeof t === "number" && isFinite(t) ? t : null;
+}
+// -> true when this check found the Mac's answer (a time at or after the first unanswered ask's second)
+function pageAnswered() {
+  if (!pageAsked || !pageView.name) return false;
+  const held = pages[pageView.name], t = pageTime(pageView.name);
+  const newest = Math.max(held ? held.at : -Infinity, t === null ? -Infinity : t);
+  if (newest >= Math.floor(pageAsked / 1000)) { pageAsked = 0; return true; }
+  return false;
+}
+function pageLate() { return !!pageAsked && Date.now() - pageAsked >= PAGE_LATE_MS; }
+async function pageSend(name) {
+  if (!cfg || !cfg.pair || !K || !P || !can("page")) return false;
+  try { await send("page", Object.assign({}, name ? PAGE_ASKS[name] : PAGE_ASKS.off), { noRetry: true }); return true; }
+  catch (e) {
+    if (name && pageView.name === name) { pageView.err = "Could not ask the Mac for this view: " + String((e && e.message) || ""); pageRedraw(); }
+    return false;
+  }
+}
+function pageAsk() {
+  clearTimeout(pageView.timer); pageView.timer = null;
+  const name = pageView.name;
+  if (!name || document.hidden) return;
+  if (!pageAsked) { const now = Date.now(); pageAsked = now; }     // the first unanswered ask: a resend keeps it
+  pageSend(name);
+  pageView.timer = setTimeout(pageAsk, PAGE_AGAIN_MS);
+  clearTimeout(pageView.lateTimer);
+  pageView.lateTimer = setTimeout(pageRedraw, Math.max(0, pageAsked + PAGE_LATE_MS - Date.now()) + 50);
+  kick(1500);
+}
+function pageOpen(name) {
+  if (PAGE_NAMES.indexOf(name) < 0) return;
+  if (pageView.name !== name) { pageView.gen += 1; pageView.tried = ""; pageView.err = ""; pageAsked = 0; }
+  pageView.name = name; pageView.hiddenSaid = false;
+  pageAsk();
+}
+function pageClose() {
+  if (!pageView.name) return;
+  pageView.name = ""; pageView.gen += 1; pageView.tried = ""; pageView.err = ""; pageAsked = 0;
+  clearTimeout(pageView.timer); clearTimeout(pageView.lateTimer); pageView.timer = null; pageView.lateTimer = null;
+  if (!pageView.hiddenSaid) pageSend("");
+  pageView.hiddenSaid = false;
+}
+function pageHidden(hidden) {
+  if (!pageView.name) return;
+  if (hidden) {
+    clearTimeout(pageView.timer); clearTimeout(pageView.lateTimer); pageView.timer = null; pageView.lateTimer = null;
+    pageAsked = 0;
+    if (!pageView.hiddenSaid) { pageView.hiddenSaid = true; pageSend(""); }
+  } else if (pageView.hiddenSaid) { pageView.hiddenSaid = false; pageAsk(); }
+}
+async function pageRead() {
+  const name = pageView.name;
+  if (!name || document.hidden || !K || !cfg || !last || pageView.busy) return;
+  const t = pageTime(name), held = pages[name];
+  if (held && !(t !== null && t > held.at)) { if (pageAnswered()) pageRedraw(); return; }
+  const key = String(t);
+  if (pageView.tried === key) { if (pageAnswered()) pageRedraw(); return; }
+  pageView.tried = key; pageView.busy = true;
+  const gen = pageView.gen, pair = cfg.pair, path = pagePath(pair, name);
+  try {
+    const r = await gh("GET", path, null);
+    if (gen !== pageView.gen || !cfg || cfg.pair !== pair) return;
+    if (!r || !r.content) { pageView.err = ""; pageAnswered(); pageRedraw(); return; }
+    const doc = JSON.parse(dec.decode(await unseal(K, "m2p", pair, path, fromContents(r))));
+    if (gen !== pageView.gen) return;
+    const at = pageDocTime(doc);
+    if (!doc || typeof doc !== "object" || Array.isArray(doc) || (doc.page !== undefined && doc.page !== name) || at === null)
+      throw new Error("the Mac's " + name + " file has a shape this page does not know");
+    if (!held || at >= held.at) pages[name] = { doc: doc, at: at, readAt: Date.now() };
+    const bd = buildsOk(doc) ? doc : doc.builds;
+    if (name === "builds" && buildsOk(bd) && (!buildsKept || bd.as_of >= buildsKept.as_of)) buildsKept = bd;
+    pageView.err = "";
+    pageAnswered();
+    pageRedraw();
+  } catch (e) {
+    if (gen !== pageView.gen) return;
+    pageView.err = "Cannot read this view: " + String((e && e.message) || "the read failed").slice(0, 160);
+    pageRedraw();
+  } finally { pageView.busy = false; }
+}
+// Every source the copy lists as not readable, with its reason: "name: reason".
+function pageSources(doc) {
+  const out = [];
+  const one = (n, s) => {
+    if (!s || typeof s !== "object") return;
+    const st = String(s.state || "");
+    if (st === "ok" || st === "") return;
+    const why = typeof s.reason === "string" && s.reason ? s.reason : s.state === "failed" ? "failed" : st;
+    out.push(String(n || s.name || "a source").slice(0, 60) + ": " + String(why).slice(0, 200));
+  };
+  const src = doc && doc.sources;
+  if (Array.isArray(src)) src.forEach(s => one(s && s.name, s));
+  else if (src && typeof src === "object") Object.keys(src).forEach(k => one(k, src[k]));
+  (Array.isArray(doc && doc.unreadable) ? doc.unreadable : []).forEach(s => {
+    if (s && typeof s === "object") one(s.name, Object.assign({ state: "failed" }, s));
+  });
+  return out.slice(0, 20);
+}
+function pageHead(box, name) {
+  const back = el("button", "link", "\u2039 Sessions"); back.type = "button";
+  back.onclick = () => openSessions();
+  box.appendChild(back);
+  const held = pages[name];
+  const at = held ? held.at : name === "builds" && buildsKept ? buildsKept.as_of : null;
+  box.appendChild(el("p", "muted", at !== null ? "as of " + pageClock(at) : "No copy yet: asking the Mac."));
+  if (pageLate()) box.appendChild(el("p", "muted", "No answer from the Mac yet."));
+  if (pageView.err) box.appendChild(el("p", "muted", pageView.err));
+  if (held) pageSources(held.doc).forEach(w => box.appendChild(el("p", "muted", "Not readable (" + w + ")")));
+}
+function pageRedraw() {
+  if (sheetOpen === "builds" && pageView.name === "builds") drawBuilds();
+  else if (sheetOpen === "work" && pageView.name === "work") drawWork();
+}
+// A redraw keeps where the view was scrolled, down and sideways.
+function pageKeepScroll(draw) {
+  const b = $("sheet-body"), sh = $("sheet");
+  const many = () => typeof b.querySelectorAll === "function" ? Array.from(b.querySelectorAll(".bscroll")) : [];
+  const top = b.scrollTop || 0, top2 = sh ? sh.scrollTop || 0 : 0, lefts = many().map(n => n.scrollLeft || 0);
+  draw();
+  b.scrollTop = top; if (sh) sh.scrollTop = top2;
+  many().forEach((n, i) => { if (i < lefts.length) n.scrollLeft = lefts[i]; });
+}
+function pageDrop() {
+  pages = {}; pageView.tried = ""; pageView.err = ""; pageView.gen += 1; pageAsked = 0;
+  buildsKept = null;
+  pageRedraw();
+}
+// The Work digest (gt_phone_pages.work_digest), or null when what came is not one: the view then says it could not be read.
+function workDigest(doc) {
+  return doc && typeof doc === "object" && !Array.isArray(doc) && doc.page === "work" && Array.isArray(doc.tasks) ? doc : null;
+}
+function workRows(doc) {
+  const d = workDigest(doc);
+  return (d ? d.tasks : []).filter(r => r && typeof r === "object" && !Array.isArray(r)).slice(0, 50);
+}
+// A table wider than the screen, in its own box that scrolls sideways. A cell is text or a node; column `wide` wraps.
+function workTable(label, heads, rows, wide) {
+  const wrap = el("div", "bscroll"), t = el("table"), hr = el("tr");
+  wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", label + " (scrolls sideways)"); wrap.setAttribute("tabindex", "0");
+  wrap.style.overflowX = "auto"; wrap.style.maxWidth = "100%";
+  t.style.minWidth = "760px"; t.style.borderCollapse = "collapse";
+  const cell = (n, i) => {
+    n.style.textAlign = "left"; n.style.padding = "4px 8px"; n.style.verticalAlign = "top";
+    if (i === wide) { n.className = "wtext"; n.style.whiteSpace = "normal"; n.style.minWidth = "260px"; n.style.overflowWrap = "anywhere"; }
+    else n.style.whiteSpace = "nowrap";
+    return n;
+  };
+  heads.forEach((h, i) => { const th = cell(el("th", null, h), i); th.setAttribute("scope", "col"); hr.appendChild(th); });
+  t.appendChild(hr);
+  rows.forEach(cells => {
+    const tr = el("tr");
+    cells.forEach((c, i) => {
+      const td = cell(el("td"), i);
+      if (c && typeof c === "object") td.appendChild(c); else td.textContent = String(c == null ? "" : c);
+      tr.appendChild(td);
+    });
+    t.appendChild(tr);
+  });
+  wrap.appendChild(t);
+  return wrap;
+}
+function workInto(b, raw) {
+  const doc = workDigest(raw); if (!doc) { b.appendChild(el("p", "muted", "The Work view could not be read: the Mac sent something that is not its Work digest.")); return; }
+  const why = n => {
+    const all = doc.sources && typeof doc.sources === "object" && !Array.isArray(doc.sources) ? doc.sources : {};
+    const s = all[n];
+    return s && typeof s === "object" && s.state !== "ok" ? String(s.why || s.state || "not readable").slice(0, 240) : "";
+  };
+  const none = (n, words) => { const w = why(n); b.appendChild(el("p", "muted", w ? "Could not be read: " + w : words)); };
+  const more = n => { if (typeof n === "number" && n > 0) b.appendChild(el("p", "muted", "+" + Math.floor(n) + " more not shown")); };
+  const rowsOf = (a, cap) => (Array.isArray(a) ? a : []).filter(r => r && typeof r === "object" && !Array.isArray(r)).slice(0, cap);
+  const txt = (v, cap) => buildsText(v, cap);
+  const ago = s => { const d = buildsDur(s); return d ? d + " ago" : ""; };
+  // a row's gt command goes into the message box only; nothing is sent from here
+  const cmdButton = cmd => {
+    if (typeof cmd !== "string" || !GT_CMD_LINE.test(cmd)) return "";
+    const btn = el("button", "link", "Put in message box"); btn.type = "button";
+    btn.setAttribute("aria-label", "Put in message box: " + cmd + " (it is not sent)");
+    btn.onclick = () => { closeSheet(); toBox(cmd); };
+    return btn;
+  };
+  // the next action and why
+  b.appendChild(el("h3", null, "Next"));
+  const nx = doc.next && typeof doc.next === "object" && !Array.isArray(doc.next) ? doc.next : null;
+  if (nx && (nx.action || nx.kind)) {
+    const d = el("div", "work-next");
+    d.appendChild(el("p", null, txt(nx.action || nx.kind, 240)));
+    if (nx.why) d.appendChild(el("p", "muted", "Why: " + txt(nx.why, 240)));
+    const c = cmdButton(nx.cmd);
+    if (c) d.appendChild(c);
+    b.appendChild(d);
+  } else none("next", "No next action.");
+  // the owner requests: answered at the Mac only
+  const requests = rowsOf(doc.requests, 20);
+  b.appendChild(el("h3", null, "Requests for you (" + requests.length + ")"));
+  if (!requests.length) none("requests", "No requests.");
+  else {
+    b.appendChild(el("p", "muted", "Answer at the Mac: the phone cannot answer these."));
+    b.appendChild(workTable("Requests", ["Gate", "Message", "Choices", "Age"], requests.map(r => [
+      txt(r.gate, 130), txt(r.message, 600),
+      (Array.isArray(r.choices) ? r.choices : []).map(x => txt(x, 40)).filter(Boolean).join(" \u00b7 "), ago(r.age_s)]), 1));
+  }
+  more(doc.requests_missing);
+  // the tasks, in the digest's own order, headed as "40 of 1,327": the rows shown, of tasks_total (an empty digest: "0 of 0")
+  const tasks = rowsOf(doc.tasks, 40);
+  const total = typeof doc.tasks_total === "number" && isFinite(doc.tasks_total) && doc.tasks_total >= tasks.length ? Math.floor(doc.tasks_total) : tasks.length;
+  b.appendChild(el("h3", null, "Tasks (" + tasks.length.toLocaleString("en-US") + " of " + total.toLocaleString("en-US") + ")"));
+  if (!tasks.length) none("tasks", "No tasks.");
+  else b.appendChild(workTable("Tasks", ["Project", "Priority", "Task", "Yours", "Due", ""], tasks.map(r => {
+    const when = txt(r.due, 40);
+    const due = r.overdue === true ? el("span", "work-overdue", "overdue" + (when ? " (" + when + ")" : "")) : when;
+    return [txt(r.project, 130), typeof r.p === "number" ? "P" + r.p : "", txt(r.text, 200), r.mine === true ? "yours" : "", due, cmdButton(r.cmd)];
+  }), 2));
+  // the handoffs: age, how many items are open, and up to five of them
+  const handoffs = rowsOf(doc.handoffs, 20);
+  b.appendChild(el("h3", null, "Handoffs (" + handoffs.length + ")"));
+  if (!handoffs.length) none("handoffs", "No handoffs.");
+  else b.appendChild(workTable("Handoffs", ["Project", "Age", "Open items", "Note and items", ""], handoffs.map(r => {
+    const items = (Array.isArray(r.items) ? r.items : []).slice(0, 5).map(x => txt(x, 160)).filter(Boolean);
+    const box = el("div");
+    if (r.note) box.appendChild(el("div", null, txt(r.note, 160)));
+    items.forEach(x => box.appendChild(el("div", null, "\u2022 " + x)));
+    const days = typeof r.age_days === "number" ? r.age_days + (r.age_days === 1 ? " day" : " days") : "";
+    return [txt(r.project, 130), days, typeof r.open === "number" ? String(r.open) : String(items.length), box, cmdButton(r.cmd)];
+  }), 3));
+  more(doc.handoffs_missing);
+}
+function drawWork() {
+  pageKeepScroll(() => {
+    const b = $("sheet-body"); clear(b);
+    pageHead(b, "work");
+    if (pages.work) workInto(b, pages.work.doc);
+  });
+}
+function openWork() {
+  openSheet("work", "Work");
+  pageOpen("work");
+  drawWork();
+}
+function drawBuilds() {
+  pageKeepScroll(() => {
+    const b = $("sheet-body"); clear(b);
+    buildsDrawn = buildsSig();
+    pageHead(b, "builds");
+    if (buildsKept) b.appendChild(buildsView(buildsKept, Date.now() / 1000));
+  });
+}
+function openBuilds() {
+  buildsRead();
+  openSheet("builds", "Builds");
+  pageOpen("builds");
+  drawBuilds();
+}
+// The open Builds sheet is drawn again only when a newer copy came: a table scrolled sideways stays where it is.
+function buildsSheet() { if (sheetOpen === "builds" && buildsSig() !== buildsDrawn) drawBuilds(); }
+function pageMenuRow(box, btn, show, title, sub, open) {
+  if (!show) { if (btn && btn.parentNode === box) box.removeChild(btn); return btn; }
+  if (!btn) {
+    btn = el("button", "srow"); btn.type = "button";
+    btn.onclick = () => { const m = $("menu"); if (m) m.open = false; open(); };
+  }
+  if (btn.getAttribute("data-s") !== sub) {
+    clear(btn);
+    btn.appendChild(el("span", null, title));
+    btn.appendChild(el("span", "sub", sub));
+    btn.setAttribute("data-s", sub);
+  }
+  if (btn.parentNode !== box) box.appendChild(btn);
+  return btn;
+}
+// The ways in: a row each at the end of the menu's session list, there while the feed lists the page or a copy is held.
+function buildsMenu() {
+  try {
+    const box = $("active");
+    if (!box) return;
+    const wt = pageTime("work"), wh = pages.work, wAt = wh ? wh.at : wt;
+    const wn = wh ? workRows(wh.doc).length : 0;
+    const wsub = (wh ? wn + (wn === 1 ? " item" : " items") : "read only") + (wAt !== null ? " \u00b7 as of " + pageClock(wAt) : "");
+    workBtn = pageMenuRow(box, workBtn, !!wh || wt !== null, "Work", wsub, openWork);
+    const bt = pageTime("builds"), bh = pages.builds;
+    const bAt = buildsKept ? buildsKept.as_of : bh ? bh.at : bt;
+    const n = buildsRunning(Date.now() / 1000);
+    const bsub = (n ? buildsWords(n) : "read only") + (bAt !== null ? " \u00b7 as of " + pageClock(bAt) : "");
+    buildsBtn = pageMenuRow(box, buildsBtn, !!buildsKept || !!bh || bt !== null, "Builds", bsub, openBuilds);
+  } catch (e) { /* the menu row never breaks the page */ }
+}
+
 // ---- sheets: sessions and settings
 function openSheet(which, title) {
   if (which !== "live") liveClose();
+  if (which !== "builds" && which !== "work") pageClose();
   sheetOpen = which;
   say("sheet-title", title);
   $("sheet").hidden = false;
   $("sheet-close").focus();
 }
-function closeSheet() { liveClose(); sheetOpen = ""; $("sheet").hidden = true; clear($("sheet-body")); $("b-" + "settings").focus(); }
+function closeSheet() { liveClose(); pageClose(); sheetOpen = ""; $("sheet").hidden = true; clear($("sheet-body")); $("b-" + "settings").focus(); }
 // sessions the owner removed from the list: id -> its last prompt time then. Hidden here only; the Mac is not told.
 let removed = {};
 const promptTime = v => typeof v === "number" ? v : (Date.parse(v || "") / 1000 || 0);
@@ -4314,7 +5231,9 @@ function openSessionInfo(r) {
   const b = $("sheet-body"); clear(b);
   const f = feedRow(r.sid) || {};
   infoCard(b, [["Kind", f.terminal ? "Terminal" : "Console"], ["State", r.promptable ? "live" : r.stateWord], ["Doing", f.status],
-    ["Mode", r.preset], ["Model", r.model], ["Context", typeof f.context_pct === "number" ? f.context_pct + "%" : ""],
+    ["Mode", r.preset], ["Model", r.model],
+    ["Context", typeof f.context_pct === "number" ? f.context_pct + "%" : "",
+     typeof f.context_pct === "number" && isFinite(f.context_pct) ? "meter " + ctxLevel(f.context_pct, f.context_tokens, f) : null],
     ["Started", r.started], ["Ended", r.live ? "" : r.ended], ["Id", String(r.sid).slice(0, 8)]]);
   if (f.first_prompt) b.appendChild(el("p", "infofirst", f.first_prompt));
   if (can("rename")) {
@@ -4334,10 +5253,10 @@ let activeDrawn = "";
 function renderActive() {
   const box = $("active");
   if (!box) return;
-  const live = sessionRows().filter(r => r.live);
+  const live = sessionRows().filter(r => r.live), waiting = waitingSids();
   const groups = [["Console", []], ["Terminal", []]];
   live.forEach(r => groups[(feedRow(r.sid) || {}).terminal ? 1 : 0][1].push(r));
-  const sig = JSON.stringify(live.map(r => [r.sid, listTitle(r), r.focus, (feedRow(r.sid) || {}).status, (feedRow(r.sid) || {}).terminal]));
+  const sig = JSON.stringify(live.map(r => [r.sid, listTitle(r), r.focus, (feedRow(r.sid) || {}).status, (feedRow(r.sid) || {}).terminal, !!waiting[r.sid]]));
   if (sig === activeDrawn) return;                  // an unchanged list is left alone: a hold on a row survives a poll
   activeDrawn = sig;
   clear(box);
@@ -4346,12 +5265,38 @@ function renderActive() {
     g[1].forEach(r => {
       const btn = el("button", "srow" + (r.focus ? " live" : "")); btn.type = "button";
       btn.appendChild(el("span", null, listTitle(r)));
+      if (waiting[r.sid]) btn.appendChild(needsMark());
       btn.appendChild(el("span", "sub", [r.focus ? "open now" : "", (feedRow(r.sid) || {}).status, r.model].filter(Boolean).join(" \u00b7 ")));
       btn.onclick = () => { $("menu").open = false; openRow(r); };
       holdable(btn, r);
       box.appendChild(btn);
     });
   });
+}
+// A sideways swipe on the conversation moves along the live sessions, in the list's order, around the ends.
+function swipeSession(step) {
+  const live = sessionRows().filter(r => r.live), at = live.map(r => r.sid).indexOf(wantSid || shownSid());
+  const to = at < 0 ? live[step > 0 ? 0 : live.length - 1] : live[(at + step + live.length) % live.length];
+  if (!to || to.sid === (wantSid || shownSid())) return;
+  openRow(to);
+  say("note", "Session: " + listTitle(to));
+}
+function setupSwipe() {
+  const sc = $("scroll");
+  let from = null;
+  sc.addEventListener("touchstart", e => {
+    const p = e.touches && e.touches.length === 1 ? e.touches[0] : null, chain = [];
+    for (let n = e.target; p && n && n !== sc; n = n.parentNode || n.parent) chain.push({ tag: n.tagName, scrollWidth: n.scrollWidth, clientWidth: n.clientWidth });
+    from = p ? { x: p.clientX, y: p.clientY, chain: chain } : null;
+  }, { passive: true });
+  sc.addEventListener("touchcancel", () => { from = null; }, { passive: true });
+  sc.addEventListener("touchend", e => {
+    const p = e.changedTouches && e.changedTouches[0], was = from;
+    from = null;
+    if (!p || !was || String((window.getSelection && window.getSelection()) || "")) return;   // selecting text is not a swipe
+    const step = PHONE.swipeStep(p.clientX - was.x, p.clientY - was.y, was.chain);
+    if (step) swipeSession(step);
+  }, { passive: true });
 }
 function openInfo() {
   const sid = shownSid(), r = sessionRows().filter(x => x.sid === sid)[0];
@@ -4361,7 +5306,7 @@ function openInfo() {
 // name on the left, value on the right, in one card
 function infoCard(b, rows) {
   const card = el("dl", "info");
-  rows.forEach(x => { if (x[1]) { card.appendChild(el("dt", null, x[0])); card.appendChild(el("dd", null, String(x[1]))); } });
+  rows.forEach(x => { if (x[1]) { card.appendChild(el("dt", null, x[0])); card.appendChild(el("dd", x[2] || null, String(x[1]))); } });
   b.appendChild(card);
 }
 function sessionExtras(b, r) {
@@ -4384,24 +5329,67 @@ function sessionExtras(b, r) {
   if (models.length) add("Change model", models.map(m => [String(m.label || m.id), m.id, ""]));
   add("Change effort", ["low", "medium", "high"].map(e => [e, "", e]));
 }
+// The sessions sheet's search box: one box kept across redraws, so typing (and the keyboard) is not lost.
+let sessBox = null;
+function sessSearchBox(fresh) {
+  if (!sessBox) {
+    sessBox = el("input"); sessBox.id = "sess-q"; sessBox.type = "search"; sessBox.maxLength = 200;
+    sessBox.placeholder = "Search sessions"; sessBox.setAttribute("aria-label", "Search sessions by title or first message");
+    sessBox.setAttribute("autocomplete", "off"); sessBox.addEventListener("input", sessFilter);
+  }
+  if (fresh) sessBox.value = "";
+  return sessBox;
+}
+let sessFound = [];                                 // [{ node, texts }] of the rows now in the sheet
+function sessFilter() {
+  const q = sessBox.value.trim().toLowerCase();
+  sessFound.forEach(x => { x.node.hidden = !!q && !x.texts.some(s => String(s || "").toLowerCase().indexOf(q) >= 0); });
+}
 function openSessions(redraw) {
   // used directly as a click handler, so only an explicit true means "redraw in place"
   if (redraw !== true) openSheet("sessions", "Sessions");
-  const b = $("sheet-body"); clear(b);
+  const b = $("sheet-body"), box = sessSearchBox(redraw !== true);
+  if (box.parentNode === b || box.parent === b) Array.from(b.children).forEach(n => { if (n !== box) b.removeChild(n); });
+  else { clear(b); b.appendChild(box); }
+  sessFound = [];
+  const ua = usageAlert();                          // the usage alert's one line, first in the sheet
+  if (ua) {
+    const urow = el("div", "alert warn usage");
+    urow.setAttribute("role", "status");
+    urow.appendChild(el("span", "t", ua.text));
+    const ux = el("button", null, "Dismiss"); ux.type = "button";
+    ux.onclick = () => {
+      store.set("alertsGone", JSON.stringify(alertsGone().concat([ua.id]).slice(-60)));
+      renderUsage();
+      if (sheetOpen === "sessions") openSessions(true);
+    };
+    urow.appendChild(ux);
+    if (typeof b.insertBefore === "function") b.insertBefore(urow, box); else b.appendChild(urow);
+  }
   // live sessions newest prompt first, then the others; titles: title, else label, else first_prompt
   const rows = sessionRows();
   sessionsDrawn = sessionsSig(rows);
   const shown = stillRemoved(rows);
-  const titleOf = r => listTitle(r);
+  const titleOf = r => listTitle(r), waiting = waitingSids();
   if (!rows.length) b.appendChild(el("p", "muted", last ? "No sessions on the Mac yet: start one in the gt console." : "Waiting for the Mac…"));
   shown.forEach(r => {
     const btn = el("button", "srow" + (r.promptable ? " live" : "")); btn.type = "button";
     btn.appendChild(el("span", null, titleOf(r)));
-    const f = feedRow(r.sid), pct = f && typeof f.context_pct === "number" ? "context " + f.context_pct + "%" : "";
-    btn.appendChild(el("span", "sub", [r.promptable ? "live: prompts go here" : r.stateWord, pct, r.status, r.model, r.live ? "started " + r.started : "ended " + (r.ended || r.started)].filter(Boolean).join(" · ")));
+    if (waiting[r.sid]) btn.appendChild(needsMark());
+    const f = feedRow(r.sid);
+    const pct = f && typeof f.context_pct === "number" && isFinite(f.context_pct)
+      ? el("span", "meter " + ctxLevel(f.context_pct, f.context_tokens, f), "context " + f.context_pct + "%") : "";
+    const sub = el("span", "sub");
+    [r.promptable ? "live: prompts go here" : r.stateWord, pct, r.status, r.model, r.live ? "started " + r.started : "ended " + (r.ended || r.started)]
+      .filter(Boolean).forEach((p, i) => {
+        if (i) sub.appendChild(document.createTextNode(" · "));
+        sub.appendChild(typeof p === "string" ? document.createTextNode(p) : p);
+      });
+    btn.appendChild(sub);
     btn.onclick = () => openRow(r);
     holdable(btn, r);
-    if (r.focus || r.sid === viewing) { b.appendChild(btn); return; }
+    const texts = [titleOf(r), (f && f.first_prompt) || r.prompt];
+    if (r.focus || r.sid === viewing) { sessFound.push({ node: btn, texts: texts }); b.appendChild(btn); return; }
     const line = el("div", "sline"), x = el("button", "srm"); x.type = "button";
     const mark = el("span", null, "\u2715"); mark.setAttribute("aria-hidden", "true");
     x.appendChild(el("span", "vh", "Remove " + titleOf(r))); x.appendChild(mark);
@@ -4410,8 +5398,9 @@ function openSessions(redraw) {
       const row = feedRow(r.sid);
       removed[r.sid] = promptTime(row && row.last_prompt); keepRemoved(); openSessions(true);
     };
-    line.appendChild(btn); line.appendChild(x); b.appendChild(line);
+    line.appendChild(btn); line.appendChild(x); b.appendChild(line); sessFound.push({ node: line, texts: texts });
   });
+  sessFilter();
   const sh = PHONE.startSheet(last);
   if (sh.ok) {
     const nb = el("button", "srow", "New session"); nb.type = "button"; nb.onclick = openStart; b.appendChild(nb);
@@ -4710,6 +5699,7 @@ function openSettings(refresh) {
       navigator.standalone ? "app" : "tab"].join(" / ")));
   }
   b.appendChild(ro("Screen wake lock", navigator.wakeLock ? "available" : "not available in this browser: keep the page open"));
+  homeControls(b);
   const tok = el("button", "srow", "Change the GitHub token"); tok.type = "button";
   tok.onclick = () => { const t = prompt("New GitHub token (fine-grained, contents read and write on that one repository)"); if (t && t.trim()) { setToken((cfg && cfg.api) || API_DEFAULT, t.trim()); say("note", store.get("token") === t.trim() ? "Token changed." : "The token was not saved: this browser's storage refused it."); } };
   const clr = el("button", "srow", "Clear local data (keeps the pairing)"); clr.type = "button";
@@ -4718,9 +5708,79 @@ function openSettings(refresh) {
   fgt.onclick = async () => { if (!confirm("Forget this pairing? Pair again at the Mac to use the phone, and forget this phone at the Mac too (gt console or gt_phone_relay.py unpair).")) return; await unpairHere(); };
   [tok, clr, fgt].forEach(x => b.appendChild(x));
 }
+// ---- the home server on a phone that is already paired. The connection text from the Mac is one JSON object
+// {api, repo, branch, token}: api, repo and branch go in cfg.home, the token only in "home.token" as {api, token}.
+// The box is emptied at once; the token is never drawn again and never put in a note or an error.
+let homeReplace = false;
+function homeCheck(raw) {
+  let o = null;
+  try { o = JSON.parse(raw); } catch (e) { o = null; }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return { why: "the text is not one JSON object from the Mac" };
+  if (!fits(API_RE, o.api) || !o.api.endsWith("/api/v1") || !homeApi(o.api))
+    return { why: "the address (api) is not the home server this page was published for" };
+  if (!fits(REPO_RE, o.repo)) return { why: "the repository (repo) is not an owner/name" };
+  if (!fits(BRANCH_RE, o.branch)) return { why: "the branch is not a branch name" };
+  if (typeof o.token !== "string" || !o.token || /\s/.test(o.token) || o.token.length > 400)
+    return { why: "the token is missing or has spaces in it" };
+  const home = { api: o.api, repo: o.repo, branch: o.branch };
+  if (!homeOk(home)) return { why: "the home server's details do not fit together" };
+  return { home: home, token: o.token };
+}
+function homeControls(b) {
+  if (!cfg) return;
+  b.appendChild(el("h3", null, "Home server"));
+  const h = cfg.home;
+  if (h && !homeReplace) {
+    b.appendChild(ro("Address", h.api));
+    b.appendChild(ro("Repository", h.repo + " (" + h.branch + ")"));
+    const rep = el("button", "srow", "Replace"); rep.type = "button";
+    rep.onclick = () => { homeReplace = true; openSettings(true); };
+    const rm = el("button", "srow danger", "Remove the home server"); rm.type = "button";
+    rm.onclick = () => {
+      if (!cfg || !cfg.home) return;
+      if (!cfg.repo) { say("note", "This phone uses only the home server: forget the pairing instead."); return; }
+      if (!confirm("Remove the home server from this phone? Its address and token are deleted here; GitHub stays.")) return;
+      delete cfg.home;
+      store.del("home.token");
+      store.set("cfg", JSON.stringify(cfg));
+      useServer();
+      say("note", "The home server was removed from this phone.");
+      openSettings(true);
+    };
+    b.appendChild(rep); b.appendChild(rm);
+    return;
+  }
+  b.appendChild(el("p", "muted", "Paste the connection text the Mac shows for its home server. Only the home server this page was published for is taken."));
+  const box = el("textarea");
+  box.id = "home-conn";
+  box.setAttribute("placeholder", "Paste the connection text from the Mac");
+  box.setAttribute("aria-label", "Paste the connection text from the Mac");
+  box.setAttribute("autocomplete", "off"); box.setAttribute("autocapitalize", "off"); box.setAttribute("spellcheck", "false");
+  const save = el("button", "srow", "Save"); save.type = "button";
+  save.onclick = () => {
+    const raw = String(box.value || "");
+    box.value = "";                                            // the token leaves the box at once
+    if (!cfg) return;
+    const got = homeCheck(raw);
+    if (!got.home) { say("note", "Not saved: " + got.why + "."); return; }
+    cfg.home = got.home;
+    store.set("home.token", JSON.stringify({ api: got.home.api, token: got.token }));
+    store.set("cfg", JSON.stringify(cfg));
+    homeReplace = false;
+    say("note", "Home server saved.");
+    openSettings(true);
+  };
+  b.appendChild(box); b.appendChild(save);
+  if (h && homeReplace) {
+    const no = el("button", "srow", "Cancel"); no.type = "button";
+    no.onclick = () => { box.value = ""; homeReplace = false; openSettings(true); };
+    b.appendChild(no);
+  }
+}
 function clearLocal() {
   ["prefs", "draft", "drafts", "removed", "sealed"].forEach(k => store.del(k));
   forgetKept();
+  pageDrop();
   drafts = {}; held = {}; removed = {};
   own = PHONE.prefsDefaults(); lookForget(); lookCompose(); etag = ""; ansOpen = {}; rowsSeen = {};
   typed = []; pastes.clear(); $("input").value = ""; renderPastes();
@@ -4733,6 +5793,7 @@ async function unpairHere() {
   store.clear();
   await forgetKept();
   try { await idb("readwrite", st => st.clear()); } catch (e) { /* nothing stored */ }
+  pageDrop();
   K = P = cfg = last = null;
   lookForget(); own = PHONE.prefsDefaults(); lookCompose();
   typed = []; pastes.clear(); $("input").value = ""; renderPastes();
@@ -4764,7 +5825,27 @@ function photoPicker() {
   if (f) f.hidden = true;
   return f;
 }
+// A sideways swipe on the conversation moves to the next (dir 1) or previous (dir -1) live session; it stops at the ends.
+function swipeSession(dir) {
+  if (sheetOpen || finding() || typeof setWant !== "function") return;
+  const live = sessionRows().filter(r => r && r.live && typeof r.sid === "string");
+  if (live.length < 2) return;
+  const cur = wantSid || viewing || (last && last.session && last.session.id) || "";
+  const i = live.findIndex(r => r.sid === cur), j = i < 0 ? 0 : i + dir;
+  if (j < 0 || j >= live.length || live[j].sid === cur) return;
+  setWant(live[j].sid);
+  renderLoading();
+  announce("Session: " + (live[j].label || live[j].sid.slice(0, 6)));
+}
+// true when the element (or one between it and the conversation) scrolls sideways: a table, a code box
+function scrollsSideways(n, stop) {
+  for (; n && n !== stop && n !== document.body; n = n.parentNode) {
+    if (typeof n.scrollWidth === "number" && typeof n.clientWidth === "number" && n.scrollWidth > n.clientWidth + 1) return true;
+  }
+  return false;
+}
 function wire() {
+  setupSwipe();
   const sc = $("scroll"), ptr = $("ptr");
   let y0 = null, armed = false;
   {
@@ -4793,6 +5874,26 @@ function wire() {
     ptr.textContent = armed ? "Release to refresh" : "Pull to refresh";
   }, { passive: true });
   sc.addEventListener("touchend", () => { if (armed) refreshNow(); y0 = null; armed = false; ptr.className = ""; });
+  {
+    const lg = $("log");
+    let sx = null, sy = 0;
+    if (lg && typeof lg.addEventListener === "function") {
+      lg.addEventListener("touchstart", e => {
+        const t = e && e.touches && e.touches[0];
+        sx = t && e.touches.length === 1 && !scrollsSideways(e.target, lg) ? t.clientX : null;
+        sy = t ? t.clientY : 0;
+      }, { passive: true });
+      lg.addEventListener("touchend", e => {
+        const t = e && e.changedTouches && e.changedTouches[0];
+        if (sx === null || !t) { sx = null; return; }
+        const dx = t.clientX - sx, dy = t.clientY - sy;
+        sx = null;
+        if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;     // too short, or mostly vertical
+        swipeSession(dx < 0 ? 1 : -1);
+      }, { passive: true });
+      lg.addEventListener("touchcancel", () => { sx = null; }, { passive: true });
+    }
+  }
   // Following the bottom is decided by the person's own scrolling, never by a layout change: the outbox, an
   // approval card, an image or the keyboard can grow the page by more than the threshold between two renders.
   sc.addEventListener("scroll", () => {
@@ -4839,9 +5940,10 @@ function wire() {
   document.addEventListener("visibilitychange", () => {
     liveExpire();
     if (document.hidden) {
+      pageHidden(true);
       // Once per hide; an unpaired page, or a client without the right, sends nothing.
       if (!presenceHiddenSaid && cfg && cfg.pair && can("presence")) { presenceHiddenSaid = true; act("presence", { state: "hidden" }, null); }
-    } else { presenceHiddenSaid = false; hello(true); kick(0); }
+    } else { presenceHiddenSaid = false; pageHidden(false); hello(true); kick(0); }
   });
   // A push that arrives while the page is open: sw.js posts a bare signal and the page fetches at once. Nothing in the
   // message is drawn or trusted beyond "look now"; a rate-limit wait is still honoured.
