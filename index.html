@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6/3klHVqalj107Ehg+Zt89GDUHQkv5cC/GKEXLhapQY='; style-src 'sha256-rSoJoiRN1NipegYKYhPde1aobx4EWoQOPmRaxxYGSN4='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I6YfpcuBKh1FvIQJV+/ZI7wXT8lncbsvEEI5vVQ35ZU='; style-src 'sha256-rSoJoiRN1NipegYKYhPde1aobx4EWoQOPmRaxxYGSN4='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -4093,12 +4093,26 @@ function beep() {
 }
 // ---- the on-screen keyboard: iOS lays it over the page without resizing it, so #app is sized to the part left visible
 function fitKeyboard() {
-  const vv = window.visualViewport, app = $("app");
+  const vv = window.visualViewport, app = $("app"), sheet = $("sheet");
   const open = document.documentElement.clientHeight - vv.height > 100;    // more than a browser bar: a keyboard
+  if (sheet) {
+    sheet.style.height = open ? vv.height + "px" : "";
+    sheet.style.top = open ? vv.offsetTop + "px" : "";
+    sheet.style.bottom = open ? "auto" : "";
+    const focused = document.activeElement;
+    if (open && focused && typeof sheet.contains === "function" && sheet.contains(focused) &&
+        typeof focused.scrollIntoView === "function") focused.scrollIntoView({ block: "center" });
+  }
   app.style.height = open ? vv.height + "px" : "";
   app.style.marginTop = open && vv.offsetTop ? vv.offsetTop + "px" : "";    // Safari may also scroll the visible part
   app.classList.toggle("kb", open);
   if (stick) toBottom();
+}
+if (typeof document.addEventListener === "function") {
+  document.addEventListener("focusin", e => {
+    const sheet = $("sheet");
+    if (window.visualViewport && sheet && typeof sheet.contains === "function" && sheet.contains(e.target)) setTimeout(fitKeyboard, 0);
+  });
 }
 if (window.visualViewport) {
   window.visualViewport.addEventListener("resize", fitKeyboard);
