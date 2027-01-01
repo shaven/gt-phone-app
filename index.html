@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I6YfpcuBKh1FvIQJV+/ZI7wXT8lncbsvEEI5vVQ35ZU='; style-src 'sha256-rSoJoiRN1NipegYKYhPde1aobx4EWoQOPmRaxxYGSN4='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UhfNGuniRziuRQ77R1mmEo+jLJHUQj/OAoIhlYFodRk='; style-src 'sha256-rSoJoiRN1NipegYKYhPde1aobx4EWoQOPmRaxxYGSN4='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -2340,7 +2340,7 @@ function show(which) { ["pairing", "unpaired", "app"].forEach(s => { $(s).hidden
 // sealed again, so a passkey part is identical in both and the Mac's receipts run it once. Never past its lifetime
 // (REQUEST_LIFE_S, the request's exp), never for hello or presence, never after a known refusal (4xx), and never for a
 // request that is in the retry queue: the queue keeps its own rule, and a request is in one of the two only.
-const RESEND_MS = 20000;
+const RESEND_MS = 45000;
 function otherServer(name) {
   const o = name === "home" ? "away" : "home", sv = cfg && server(o);
   return sv && sv.token ? o : "";                              // one server set (or no token for the other): nothing changes
@@ -2358,7 +2358,8 @@ async function resendOther(r, type, first, other, until, pair) {
   s.resent = true;                                             // once only, whatever comes back
   try { await putFile(r.path, r.bytes, other, r); }            // the original bytes, the other server
   catch (e) { return; }
-  if (sent[r.id] === s) say("note", resendWords(first, other));
+  if (sent[r.id] === s) say("note", "The Mac has not confirmed yet; sent again through " +
+                           (other === "home" ? "the home server" : "GitHub") + ".");
 }
 async function send(type, fields, extra) {
   const made = Date.now(), until = made + REQUEST_LIFE_S * 1000, pair = cfg.pair;
