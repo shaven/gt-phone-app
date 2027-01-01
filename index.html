@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UhfNGuniRziuRQ77R1mmEo+jLJHUQj/OAoIhlYFodRk='; style-src 'sha256-rSoJoiRN1NipegYKYhPde1aobx4EWoQOPmRaxxYGSN4='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2HUuly0G71qQgXWWeWN0TG6pJd3ivjMIdyAo8wUIVUI='; style-src 'sha256-rSoJoiRN1NipegYKYhPde1aobx4EWoQOPmRaxxYGSN4='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -5444,6 +5444,14 @@ function openSessions(redraw) {
       const pm = el("button", "srow", "Tighten: switch to plan mode"); pm.type = "button";
       pm.onclick = () => { closeSheet(); act("permission_mode", { session: s.id, mode: "plan" }, null); };
       b.appendChild(pm);
+      if (last.settings && last.settings.phone_auto_mode === true) {
+        const auto = el("button", "srow", "Switch to auto"); auto.type = "button";
+        auto.onclick = () => {
+          if (!can("permission_mode") || !last || !last.settings || last.settings.phone_auto_mode !== true) return;
+          closeSheet(); act("permission_mode", { session: s.id, mode: "auto" }, null);
+        };
+        b.appendChild(auto);
+      }
     }
     if (can("model_set")) {
       const mdl = el("button", "srow", "Change model or effort"); mdl.type = "button";
