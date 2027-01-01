@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2HUuly0G71qQgXWWeWN0TG6pJd3ivjMIdyAo8wUIVUI='; style-src 'sha256-rSoJoiRN1NipegYKYhPde1aobx4EWoQOPmRaxxYGSN4='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/cOMLWV7CFkDzAG3enpusmRUqgBkkT2XVF7l6xMGaI0='; style-src 'sha256-rSoJoiRN1NipegYKYhPde1aobx4EWoQOPmRaxxYGSN4='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -1946,6 +1946,71 @@ let reveal = {}, revealTimer = null;
 // The sessions' files read ahead (opened in memory only; see `kept`): what was last tried per session ({pair, newest, at}),
 // and which held docs came from a file (not from a view the Mac was asked for).
 let fileTried = {}, fileDocs = new WeakSet(), prefetching = false;
+// Conversation snapshots only. Nothing in these maps is used to render a request card.
+const keptViews = new Map(), viewTried = new Map();
+let viewsGen = 0, viewsFeed = undefined, viewPrefetching = false;
+// undefined: initial feed; null: invalidated, waiting for acceptViewFeed from a fresh poll.
+function forgetViews() {
+  ++viewsGen;
+  ++keptGen;                         // discard outstanding feed, session-file and foreground view reads too
+  viewsFeed = null;
+  keptViews.clear(); viewTried.clear();
+  viewCache = {}; viewDoc = null; fileTried = {}; rowsSeen = {};
+  // The outstanding background reader owns viewPrefetching until its finally, even across a reset.
+}
+function rememberView(sid, at, doc) {
+  const prev = keptViews.get(sid);
+  if (!prev || at >= prev.at) keptViews.set(sid, { sid, at, doc });
+  return keptViews.get(sid);
+}
+function acceptViewFeed(st) {
+  if (st.mac && st.mac.locked) {
+    forgetViews();
+    forgetSaved();
+    viewsFeed = st;                    // permits a foreground read, not a kept view
+    return;
+  }
+  viewsFeed = st;
+  const s = st.session;
+  if (s && s.id && Array.isArray(st.events)) {
+    rememberView(s.id, st.at, { session: { session_id: s.id }, events: st.events });
+  }
+}
+async function prefetchViews() {
+  if (viewPrefetching || document.hidden || !cfg || !K || !last || !last.views || (last.mac && last.mac.locked) ||
+      pairingOver() || Date.now() < rate.waitUntil || (rate.left !== null && rate.left < 200)) return;
+  if (viewsFeed === undefined) viewsFeed = last;
+  if (last !== viewsFeed) return;
+  const gen = viewsGen, pair = cfg.pair, key = K, feed = last;
+  const current = () => gen === viewsGen && last === feed && viewsFeed === feed && !document.hidden && !pairingOver();
+  viewPrefetching = true;
+  try {
+    for (const row of feed.sessions || []) {
+      if (!current() || Date.now() < rate.waitUntil || (rate.left !== null && rate.left < 200)) break;
+      if (!row || !row.live) continue;
+      const sid = row.session_id, v = feed.views[sid];
+      if (sid === viewing || (feed.session && sid === feed.session.id) || !v || !Number.isFinite(v.at) ||
+          !VIEW_PATH_RE.test(v.path) || v.path !== "phone/out/" + pair + "/view-" + sid + ".json" ||
+          viewTried.get(sid) === v.at) continue;
+      viewTried.set(sid, v.at);
+      try {
+        const r = await gh("GET", v.path);
+        if (!current()) { if (gen === viewsGen) viewTried.delete(sid); return; }
+        if (!r || !r.content) continue;
+        const raw = fromContents(r);
+        const plain = await unseal(key, "m2p", pair, v.path, raw);
+        if (!current()) { if (gen === viewsGen) viewTried.delete(sid); return; }
+        const doc = JSON.parse(dec.decode(plain));
+        if (!doc || !doc.session || doc.session.session_id !== sid || !Array.isArray(doc.events)) continue;
+        const merged = PHONE.viewMerge((keptViews.get(sid) || {}).doc, doc);
+        if (merged && Array.isArray(merged.events)) {
+          rememberView(sid, v.at, merged);
+          if (merged === doc && !pairingOver()) keepView(sid, v.path, v.at, raw);
+        }
+      } catch (e) { /* a background read never changes the status line */ }
+    }
+  } finally { viewPrefetching = false; }
+}
 let cardTop = {};                    // where a full approval's box was scrolled to: "request_id:action_hash" -> scrollTop
 // A card left in "Sent: waiting for the Mac." is unlocked again this long after the tap, while the Mac still lists it.
 const CARD_UNLOCK_MS = 15000;
@@ -2139,6 +2204,7 @@ function serverNow(name, first) {
   const sv = name === "home" ? server("home") : server("away");
   if (!sv) return;
   if (name === onServer && !first) return;                     // no switch: nothing is sent
+  if (name !== onServer) forgetViews();
   onServer = name; rate = rates[name];
   etag = "";
   homeTry.moved = Date.now();
@@ -2207,6 +2273,7 @@ function server(name) {
 function useServer() {
   const sig = JSON.stringify([cfg.pair || "", cfg.repo || "", cfg.branch || "", cfg.api || "", cfg.home || null]);
   const same = sig === homeTry.sig && homeTry.decided && !!cfg.home && !!cfg.repo;
+  if (homeTry.sig !== sig) forgetViews();
   homeTry.sig = sig;
   if (same) { rate = rates[onServer]; return; }                // the same two servers: the choice made stands
   if (!cfg.repo) onServer = "home"; else onServer = "away";
@@ -2313,6 +2380,7 @@ async function startPairing(frag) {
       $("pair-token").value = "";
       const code = await confirmCode(rawK, p.p, req.pub);
       rawK.fill(0);
+      forgetViews();
       await forgetKept();                                      // those of an earlier pairing
       await idb("readwrite", st => { st.put(aes, "K"); st.put(kp.privateKey, "P"); });
       if (token) setToken(api, token);                         // only now: a pairing that failed changes nothing stored
@@ -2439,12 +2507,12 @@ function hello(force) {
 
 // ---- reading the feed
 async function poll() {
-  if (kept.length && pairingOver()) forgetKept();
+  if ((kept.length || savedV.length || keptViews.size) && pairingOver()) { forgetViews(); forgetKept(); }
   homeDue();                                                  // not awaited: a home try never blocks this read
   const gen = keptGen;
   try {
     const r = await gh("GET", outPath(), null, { etag: etag });
-    if (r && r.notModified) { feedReadAt = Date.now(); renderConn(); renderActivity(); prefetchFiles(); applyGo(); return; }
+    if (r && r.notModified) { feedReadAt = Date.now(); renderConn(); renderActivity(); prefetchFiles(); prefetchViews(); applyGo(); return; }
     if ((!r || !r.content) && twoServers() && Date.now() - homeTry.moved < ACK_WAIT_MS) {
       renderConn(); return;                                   // just switched: the Mac has not moved the feed here yet
     }
@@ -2472,6 +2540,7 @@ async function poll() {
     store.set("sealed", dec.decode(raw));
     if (!last || last.at !== st.at) lastChange = Date.now();
     last = st;
+    acceptViewFeed(st);
     feedReadAt = Date.now();
     keepListed();
     if (viewing) {
@@ -2481,6 +2550,7 @@ async function poll() {
     }
     renderAll();
     prefetchFiles();
+    prefetchViews();
   } catch (e) {
     renderConn(e.message);
     // home stopped answering (no HTTP status): one try decides, and a failed one switches to away
@@ -2509,17 +2579,36 @@ function saveKept() {                                         // one write after
     .catch(() => { /* a private window, or full: they are read again next time */ });
   return keptIo;
 }
-function forgetKept() { keptGen += 1; kept = []; return saveKept(); }
+function forgetKept() { keptGen += 1; kept = []; forgetSaved(); return saveKept(); }
+const VIEWS_MAX = 20;
+let savedV = [], savedGen = 0;                                // [{sid, path, at, raw}], sealed as read
+function saveViews() {
+  keptIo = keptIo.then(() => idb("readwrite", st => savedV.length && !pairingOver() ? st.put(savedV.map(v => ({ path: v.path, at: v.at, raw: v.raw })), "views") : st.delete("views")))
+    .catch(() => {});
+  return keptIo;
+}
+function forgetSaved() { savedGen += 1; savedV = []; return saveViews(); }
+function addSaved(list, e) {
+  const prev = list.find(v => v.sid === e.sid);
+  if (prev && prev.at > e.at) return list;
+  return list.filter(v => v.sid !== e.sid).concat([e]).sort((a, b) => a.at - b.at).slice(-VIEWS_MAX);
+}
+function keepView(sid, path, at, raw) {
+  const next = addSaved(savedV, { sid, path, at, raw });
+  if (next !== savedV) { savedV = next; saveViews(); }
+}
 function keepFile(sid, path, raw) { kept = kept.filter(k => k.sid !== sid).concat([{ sid, path, raw }]).slice(-KEPT_MAX); saveKept(); }
 // The right to read is gone: GitHub refused the token (401: deleted there after a revoke; a 403 is also a rate limit and
 // erases nothing) or there is no feed (revoked, or the expiry notice). Nothing of any session stays, on the phone or on
 // the page; the pairing stays, and a token and a feed that work fill the page again. A read still on its way sees
 // keptGen changed and is dropped.
 function dropRead() {
-  const had = !!(last || viewDoc || Object.keys(viewCache).length);
+  const had = !!(last || viewDoc || keptViews.size || Object.keys(viewCache).length);
+  forgetViews();
   forgetKept(); store.del("sealed");
   pageDrop();                                                     // the page copies go with the feed
-  last = null; etag = ""; viewing = null; viewDoc = null; viewCache = {}; fileTried = {}; rowsSeen = {};
+  last = null; etag = ""; selectView(null); viewDoc = null; viewCache = {}; fileTried = {}; rowsSeen = {};
+  clear($("log"));
   $("qa-answer").textContent = "";
   if (wantSid) setWant("");
   renderLoading();                                                // no session is picked now: "Loading" goes with it
@@ -2531,6 +2620,8 @@ function dropRead() {
 function keepListed() {
   const now = kept.filter(k => (last.sessions || []).some(r => r && r.session_id === k.sid));
   if (now.length !== kept.length) { kept = now; saveKept(); }
+  const sv = savedV.filter(v => (last.sessions || []).some(r => r && r.session_id === v.sid));
+  if (sv.length !== savedV.length) { savedV = sv; saveViews(); }
 }
 function pairingOver() { const e = last && last.client && last.client.expires_at; return typeof e === "number" && e > 0 && Date.now() >= e * 1000; }
 async function loadKept() {
@@ -2554,13 +2645,37 @@ async function loadKept() {
   kept = back;
   if (back.length !== got.length) await saveKept();
 }
+async function loadViews() {
+  const gen = savedGen, pair = cfg.pair, key = K;
+  let got = null;
+  try { got = await idb("readonly", st => st.get("views")); } catch (e) { return; }
+  if (!got || gen !== savedGen) return;
+  if (!last || pairingOver() || (last.mac && last.mac.locked)) { await forgetSaved(); return; }
+  let back = [];
+  for (const f of Array.isArray(got) ? got.slice(-VIEWS_MAX) : []) {
+    let doc = null;
+    try {
+      if (f && Number.isFinite(f.at) && typeof f.path === "string" && VIEW_PATH_RE.test(f.path))
+        doc = JSON.parse(dec.decode(await unseal(key, "m2p", pair, f.path, f.raw)));
+    } catch (e) { doc = null; }
+    if (gen !== savedGen || !cfg || cfg.pair !== pair || K !== key) return;
+    if (pairingOver()) { await forgetSaved(); return; }
+    const sid = doc && doc.session && doc.session.session_id;
+    if (typeof sid !== "string" || !Array.isArray(doc.events) || f.path !== "phone/out/" + pair + "/view-" + sid + ".json") continue;
+    back = addSaved(back, { sid, path: f.path, at: f.at, raw: f.raw });
+    rememberView(sid, f.at, doc);
+  }
+  savedV.forEach(v => { back = addSaved(back, v); });
+  savedV = back;
+  if (back.length !== got.length) await saveViews();
+}
 // Read the live sessions' files ahead (feed `files`), so that opening or switching shows lines at once. Never two at the
 // same time, at most 2 reads each time, each entry tried once until it changes. Errors say nothing.
 async function prefetchFiles() {
   if (prefetching) return;
   prefetching = true;
   try {
-    if (document.hidden || !K || !cfg || !last) return;
+    if (document.hidden || !K || !cfg || !last || (last.mac && last.mac.locked)) return;
     if (Date.now() < rate.waitUntil) return;
     if (typeof rate.left === "number" && rate.left < 200) return;
     const files = last.files;
@@ -2604,22 +2719,38 @@ async function prefetchFiles() {
   } catch (e) { /* reading ahead never reaches the status line */ }
   finally { prefetching = false; }
 }
-// The session is fixed when the read starts: an answer that arrives after the user picked another session, or after what
-// was read got erased, is neither stored nor drawn.
+// session fixed at read start: a late answer for another one is dropped
+let viewGeneration = 0;
+function selectView(sid) {
+  viewGeneration++;
+  viewing = sid;
+}
 async function loadView() {
-  const sid = viewing, pair = cfg && cfg.pair, gen = keptGen;
+  const sid = viewing, pair = cfg && cfg.pair, gen = keptGen, selection = viewGeneration;
   const v = sid && last && last.views && last.views[sid];
-  if (!v || !pair || !VIEW_PATH_RE.test(v.path || "") || v.path !== "phone/out/" + pair + "/view-" + sid + ".json") return;
-  if (viewDoc && viewDoc.sid === sid && viewDoc.at >= v.at) return;
+  if (!v || !pair || last !== viewsFeed || !Number.isFinite(v.at) || !VIEW_PATH_RE.test(v.path || "") ||
+      v.path !== "phone/out/" + pair + "/view-" + sid + ".json") return;
+  if (viewDoc && viewDoc.sid === sid && viewDoc.loadedAt === v.at) return;
+  const feed = viewsFeed;
+  const current = () => cfg && cfg.pair === pair && viewing === sid && selection === viewGeneration && gen === keptGen &&
+    last === feed && viewsFeed === feed;
   const r = await gh("GET", v.path);
-  if (!cfg || cfg.pair !== pair) return;
-  if (!r || !r.content) return;
-  const doc = JSON.parse(dec.decode(await unseal(K, "m2p", pair, v.path, fromContents(r))));
-  if (!cfg || cfg.pair !== pair) return;
-  if (viewing !== sid || gen !== keptGen) return;      // switched, or erased, meanwhile
+  if (!current() || !r || !r.content) return;
+  const raw = fromContents(r);
+  const plain = await unseal(K, "m2p", pair, v.path, raw);
+  if (!current()) return;
+  const doc = JSON.parse(dec.decode(plain));
   if (!doc || !doc.session || doc.session.session_id !== sid) return;
-  if (PHONE.viewMerge(viewCache[sid], doc) !== doc) return;
-  viewCache[sid] = doc; viewDoc = { sid: sid, at: v.at, doc: doc };
+  if (feed.mac && feed.mac.locked) {
+    if (Array.isArray(doc.events)) viewDoc = { sid, at: v.at, loadedAt: v.at, doc };
+    return;
+  }
+  const merged = PHONE.viewMerge((keptViews.get(sid) || {}).doc || viewCache[sid], doc);
+  if (!merged || !Array.isArray(merged.events)) return;
+  viewCache[sid] = merged;
+  viewDoc = Object.assign({}, rememberView(sid, Math.max(v.at, (keptViews.get(sid) || {}).at || 0), merged), { loadedAt: v.at });
+  viewTried.set(sid, v.at);
+  if (merged === doc && !pairingOver()) keepView(sid, v.path, v.at, raw);
 }
 // ---- a picked session whose lines are not here yet: "Loading" where they will be, and nothing of the session before
 var loadState = { sid: "", since: 0, failed: "" };
@@ -3074,8 +3205,10 @@ function revealed(r) {
 }
 function currentEvents() {
   // Switching to another live session: until the feed is that session, show what is held of it.
-  const held = wantSid ? viewCache[wantSid] : null;
-  if (held && Array.isArray(held.events) && held.events.length) return held.events;
+  if (wantSid && !(last && last.session && last.session.id === wantSid)) {
+    const held = (keptViews.get(wantSid) || {}).doc || viewCache[wantSid];
+    return held && Array.isArray(held.events) ? held.events : [];
+  }
   return viewing ? (viewDoc && viewDoc.sid === viewing ? viewDoc.doc.events : []) : (last ? last.events : []);
 }
 function currentOpen() { const s = last && last.session; return !viewing && !!(s && s.state !== "idle" && s.state !== "ended"); }
@@ -3743,13 +3876,19 @@ function renderConn(err) {
 }
 function renderViewing() {
   const v = $("viewing"); clear(v);
-  v.hidden = !viewing;
-  if (!viewing) return;
+  const switching = wantSid && !(last && last.session && last.session.id === wantSid);
+  v.hidden = !viewing && !switching;
+  const snapshot = viewing ? viewDoc : switching ? keptViews.get(wantSid) : null;
+  if (snapshot && snapshot.at > 0) v.appendChild(el("span", null, "Updated " + PHONE.ago(Math.max(0, Date.now() / 1000 - snapshot.at)) + " · "));
+  if (!viewing) {
+    if (switching) v.appendChild(el("span", null, "Switching to " + (sessionTitle(feedRow(wantSid)) || wantSid.slice(0, 6)) + "…"));
+    return;
+  }
   const row = ((last && last.sessions) || []).filter(x => x.session_id === viewing)[0] || {};
   v.appendChild(el("span", null, "Viewing " + (row.first_prompt ? "“" + row.first_prompt + "”" : "session " + viewing.slice(0, 6)) +
                    (viewDoc && viewDoc.sid === viewing ? "" : ": asking the Mac for it…") + " (read only)"));
   const back = el("button", "link", "Back to live"); back.type = "button";
-  back.onclick = () => { viewing = null; viewDoc = null; rowsSeen = {}; renderAll(); };
+  back.onclick = () => { selectView(null); viewDoc = null; rowsSeen = {}; renderAll(); };
   v.appendChild(back);
 }
 // what is happening to this session, always said (owner 2026-12-26): a message on its way first, then the turn, else ready
@@ -3775,7 +3914,7 @@ function goNeed() {
   const first = last && PHONE.needs(last)[0];
   if (!first) return;
   if (!first.card) { const r = sessionRows().filter(x => x.sid === first.sid)[0]; if (r) openRow(r); return; }
-  if (viewing) { viewing = null; viewDoc = null; rowsSeen = {}; renderAll(); }
+  if (viewing) { selectView(null); viewDoc = null; rowsSeen = {}; renderAll(); }
   openReview(first.card.request_id);
   say("note", "Needs you: " + (first.card.summary || first.card.kind || "a request"));
 }
@@ -4211,7 +4350,7 @@ function goTo(place) {
   if (GO_PLACES.indexOf(place) < 0) return;
   goWant = place; goAt = Date.now();
   if (sheetOpen) closeSheet();
-  if (place !== "notices" && viewing) { viewing = null; viewDoc = null; rowsSeen = {}; }
+  if (place !== "notices" && viewing) { selectView(null); viewDoc = null; rowsSeen = {}; }
 }
 function applyGo() {
   if (!goWant || !last || feedReadAt < goAt) return;
@@ -5212,7 +5351,7 @@ function openRow(r) {
   closeSheet();
   setWant("");
   if (r.promptable) {
-    viewing = null; viewDoc = null;
+    selectView(null); viewDoc = null;
     if (!r.focus) {
       setWant(r.sid);
       const drop = () => { if (wantSid === r.sid) { setWant(""); renderComposer(); } };
@@ -5222,10 +5361,11 @@ function openRow(r) {
   }
   else {
     const sid = r.sid;
-    viewing = sid;
-    viewDoc = fromFile(sid) ? { sid: sid, at: 0, doc: viewCache[sid] } : null;
-    // a file the feed lists is read again when it changes; the Mac is asked for any other
-    if (!viewDoc || !(last && last.files && Object.prototype.hasOwnProperty.call(last.files, sid))) askView(sid);
+    selectView(sid);
+    viewDoc = keptViews.get(sid) || (fromFile(sid) ? { sid, at: viewCache[sid].at || 0, doc: viewCache[sid] } : null);
+    rowsSeen = {}; renderAll();
+    if (keptViews.has(sid) || !viewDoc || !(last && last.files && Object.prototype.hasOwnProperty.call(last.files, sid))) askView(sid);
+    return;
   }
   rowsSeen = {}; renderAll();
 }
@@ -5426,7 +5566,7 @@ function openSessions(redraw) {
   if (s) {
     b.appendChild(el("h3", null, "This session"));
     const full = el("button", "srow", "Open its full record (read only)"); full.type = "button";
-    full.onclick = () => { closeSheet(); viewing = s.id; viewDoc = null; askView(s.id); rowsSeen = {}; renderAll(); };
+    full.onclick = () => { closeSheet(); selectView(s.id); viewDoc = null; askView(s.id); rowsSeen = {}; renderAll(); };
     const intr = el("button", "srow", "Interrupt the running turn"); intr.type = "button";
     intr.onclick = () => { closeSheet(); act("interrupt", { session: s.id }, null); };
     const stop = el("button", "srow danger", "Stop this session"); stop.type = "button";
@@ -5802,6 +5942,7 @@ function homeControls(b) {
 }
 function clearLocal() {
   ["prefs", "draft", "drafts", "removed", "sealed"].forEach(k => store.del(k));
+  forgetViews();
   forgetKept();
   pageDrop();
   drafts = {}; held = {}; removed = {};
@@ -5814,6 +5955,7 @@ function clearLocal() {
 async function unpairHere() {
   liveClose();
   store.clear();
+  forgetViews();
   await forgetKept();
   try { await idb("readwrite", st => st.clear()); } catch (e) { /* nothing stored */ }
   pageDrop();
@@ -6051,6 +6193,7 @@ async function main() {
   }
   renderAll();
   await loadKept();
+  await loadViews();
   hello(true);
   await tick();
 }
