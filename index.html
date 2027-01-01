@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/cOMLWV7CFkDzAG3enpusmRUqgBkkT2XVF7l6xMGaI0='; style-src 'sha256-rSoJoiRN1NipegYKYhPde1aobx4EWoQOPmRaxxYGSN4='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9b82UIgg3Gc531f2QAO2HUySxVgp9MNLVQCl1JRDMcw='; style-src 'sha256-rSoJoiRN1NipegYKYhPde1aobx4EWoQOPmRaxxYGSN4='; connect-src https://api.github.com https://git.int.slh1.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -1610,7 +1610,7 @@ var PHONE = (function () {
     return held ? 0 : dx < 0 ? 1 : -1;
   }
   // What each scope lets this phone send (gt_phone_relay.SCOPES): the Mac checks again, this only shows early.
-  var SCOPE_TYPES = { watch: ["hello", "view", "focus", "push", "presence", "page"],
+  var SCOPE_TYPES = { watch: ["hello", "view", "focus", "push", "presence"], pages: ["page"],
                       approve: ["approve", "deny", "answer", "stop", "interrupt", "accept_audit_cut", "window_close", "integrity_restore", "reveal", "away_answer", "permission_mode"],
                       approve_effects: ["access_decide"], grant_watch: ["follow"], live: [], look: ["look_set"], dispatch: ["prompt", "setting", "start", "engine", "engine_run", "note", "quickask", "rename", "model_set", "attach", "clear"] };
   // May a phone paired with `scopes` send `type`? Unknown scopes (an older feed): yes, the Mac decides.
@@ -1618,10 +1618,21 @@ var PHONE = (function () {
     if (!Array.isArray(scopes)) { return true; }
     return scopes.some(function (s) { return (SCOPE_TYPES[s] || []).indexOf(type) >= 0; });
   }
-  // What the phone holds for a session after reading a view file: a whole document replaces it as it is (the Mac made the
-  // window); a part, or a document without events, is not taken.
+  // What the phone holds for a session after reading a view file: a whole document replaces it as it is; a part that follows is taken.
   function viewMerge(held, doc) {
-    return doc && Array.isArray(doc.events) && doc.snapshot !== false ? doc : held || null;
+    if (!doc) { return held || null; }
+    if (doc.snapshot !== false) { return Array.isArray(doc.events) ? doc : (held || null); }
+    if (!held || !Array.isArray(held.events)) { return null; }
+    var hn = held.newest || 0;
+    if (doc.after !== hn) { return doc.newest === hn ? held : null; }
+    var dev = Array.isArray(doc.events) ? doc.events : [];
+    var evs = dev.length ? held.events.concat(dev) : held.events;
+    var trunc = !!held.truncated || !!doc.truncated;
+    if (evs.length > 1200) { evs = evs.slice(-1200); trunc = true; }
+    return Object.assign({}, held, {
+      events: evs, newest: doc.newest !== undefined ? doc.newest : held.newest, state: doc.state !== undefined ? doc.state : held.state,
+      session: doc.session || held.session, at: doc.at !== undefined ? doc.at : held.at, truncated: trunc
+    });
   }
   // Why the prompt box is closed, or "" when the phone may send a prompt now.
   function composerWhy(st, viewing) {
@@ -1947,7 +1958,7 @@ let reveal = {}, revealTimer = null;
 // and which held docs came from a file (not from a view the Mac was asked for).
 let fileTried = {}, fileDocs = new WeakSet(), prefetching = false;
 // Conversation snapshots only. Nothing in these maps is used to render a request card.
-const keptViews = new Map(), viewTried = new Map();
+const keptViews = new Map(), viewTried = new Map(), partMissed = new Map();
 let viewsGen = 0, viewsFeed = undefined, viewPrefetching = false;
 // undefined: initial feed; null: invalidated, waiting for acceptViewFeed from a fresh poll.
 function forgetViews() {
@@ -2002,10 +2013,16 @@ async function prefetchViews() {
         if (!current()) { if (gen === viewsGen) viewTried.delete(sid); return; }
         const doc = JSON.parse(dec.decode(plain));
         if (!doc || !doc.session || doc.session.session_id !== sid || !Array.isArray(doc.events)) continue;
-        const merged = PHONE.viewMerge((keptViews.get(sid) || {}).doc, doc);
+        const held = (keptViews.get(sid) || {}).doc;
+        const merged = PHONE.viewMerge(held, doc);
         if (merged && Array.isArray(merged.events)) {
           rememberView(sid, v.at, merged);
-          if (merged === doc && !pairingOver()) keepView(sid, v.path, v.at, raw);
+          if (!pairingOver()) {
+            if (merged === doc) keepView(sid, v.path, v.at, raw);
+            else if (doc.snapshot === false && merged !== held) keepPart(sid, v.path, v.at, raw);
+          }
+        } else if (doc.snapshot === false) {
+          askView(sid, 0);
         }
       } catch (e) { /* a background read never changes the status line */ }
     }
@@ -2583,7 +2600,7 @@ function forgetKept() { keptGen += 1; kept = []; forgetSaved(); return saveKept(
 const VIEWS_MAX = 20;
 let savedV = [], savedGen = 0;                                // [{sid, path, at, raw}], sealed as read
 function saveViews() {
-  keptIo = keptIo.then(() => idb("readwrite", st => savedV.length && !pairingOver() ? st.put(savedV.map(v => ({ path: v.path, at: v.at, raw: v.raw })), "views") : st.delete("views")))
+  keptIo = keptIo.then(() => idb("readwrite", st => savedV.length && !pairingOver() ? st.put(savedV.map(v => ({ path: v.path, at: v.at, raw: v.raw, parts: v.parts || [] })), "views") : st.delete("views")))
     .catch(() => {});
   return keptIo;
 }
@@ -2594,8 +2611,14 @@ function addSaved(list, e) {
   return list.filter(v => v.sid !== e.sid).concat([e]).sort((a, b) => a.at - b.at).slice(-VIEWS_MAX);
 }
 function keepView(sid, path, at, raw) {
-  const next = addSaved(savedV, { sid, path, at, raw });
+  const next = addSaved(savedV, { sid, path, at, raw, parts: [] });
   if (next !== savedV) { savedV = next; saveViews(); }
+}
+function keepPart(sid, path, at, raw) {
+  const prev = savedV.find(v => v.sid === sid);
+  if (!prev || prev.path !== path) return;
+  savedV = addSaved(savedV, Object.assign({}, prev, { at: Math.max(prev.at, at), parts: (prev.parts || []).concat([{ at, raw }]) }));
+  saveViews();
 }
 function keepFile(sid, path, raw) { kept = kept.filter(k => k.sid !== sid).concat([{ sid, path, raw }]).slice(-KEPT_MAX); saveKept(); }
 // The right to read is gone: GitHub refused the token (401: deleted there after a revoke; a 403 is also a rate limit and
@@ -2651,7 +2674,7 @@ async function loadViews() {
   try { got = await idb("readonly", st => st.get("views")); } catch (e) { return; }
   if (!got || gen !== savedGen) return;
   if (!last || pairingOver() || (last.mac && last.mac.locked)) { await forgetSaved(); return; }
-  let back = [];
+  let back = [], dropped = false;
   for (const f of Array.isArray(got) ? got.slice(-VIEWS_MAX) : []) {
     let doc = null;
     try {
@@ -2662,12 +2685,26 @@ async function loadViews() {
     if (pairingOver()) { await forgetSaved(); return; }
     const sid = doc && doc.session && doc.session.session_id;
     if (typeof sid !== "string" || !Array.isArray(doc.events) || f.path !== "phone/out/" + pair + "/view-" + sid + ".json") continue;
-    back = addSaved(back, { sid, path: f.path, at: f.at, raw: f.raw });
-    rememberView(sid, f.at, doc);
+    if (doc.snapshot === false) continue;
+    const parts = [];
+    for (const p of Array.isArray(f.parts) ? f.parts : []) {
+      let part = null;
+      try { part = JSON.parse(dec.decode(await unseal(key, "m2p", pair, f.path, p.raw))); } catch (e) { break; }
+      if (gen !== savedGen || !cfg || cfg.pair !== pair || K !== key) return;
+      if (pairingOver()) { await forgetSaved(); return; }
+      if (!part || part.snapshot !== false || !part.session || part.session.session_id !== sid) break;
+      const merged = PHONE.viewMerge(doc, part);
+      if (!merged || merged === doc || !Array.isArray(merged.events)) break;
+      doc = merged;
+      parts.push({ at: p.at, raw: p.raw });
+    }
+    if (parts.length !== (Array.isArray(f.parts) ? f.parts.length : 0)) dropped = true;
+    back = addSaved(back, { sid, path: f.path, at: f.at, raw: f.raw, parts });
+    rememberView(sid, parts.length ? parts[parts.length - 1].at : f.at, doc);
   }
   savedV.forEach(v => { back = addSaved(back, v); });
   savedV = back;
-  if (back.length !== got.length) await saveViews();
+  if (back.length !== got.length || dropped) await saveViews();
 }
 // Read the live sessions' files ahead (feed `files`), so that opening or switching shows lines at once. Never two at the
 // same time, at most 2 reads each time, each entry tried once until it changes. Errors say nothing.
@@ -2730,7 +2767,7 @@ async function loadView() {
   const v = sid && last && last.views && last.views[sid];
   if (!v || !pair || last !== viewsFeed || !Number.isFinite(v.at) || !VIEW_PATH_RE.test(v.path || "") ||
       v.path !== "phone/out/" + pair + "/view-" + sid + ".json") return;
-  if (viewDoc && viewDoc.sid === sid && viewDoc.loadedAt === v.at) return;
+  if (partMissed.get(sid) === v.at || (viewDoc && viewDoc.sid === sid && viewDoc.loadedAt === v.at)) return;
   const feed = viewsFeed;
   const current = () => cfg && cfg.pair === pair && viewing === sid && selection === viewGeneration && gen === keptGen &&
     last === feed && viewsFeed === feed;
@@ -2745,12 +2782,22 @@ async function loadView() {
     if (Array.isArray(doc.events)) viewDoc = { sid, at: v.at, loadedAt: v.at, doc };
     return;
   }
-  const merged = PHONE.viewMerge((keptViews.get(sid) || {}).doc || viewCache[sid], doc);
-  if (!merged || !Array.isArray(merged.events)) return;
+  const held = (keptViews.get(sid) || {}).doc || viewCache[sid];
+  const merged = PHONE.viewMerge(held, doc);
+  if (!merged || !Array.isArray(merged.events)) {
+    if (doc.snapshot === false) {
+      partMissed.set(sid, v.at);
+      askView(sid, 0);
+    }
+    return;
+  }
   viewCache[sid] = merged;
   viewDoc = Object.assign({}, rememberView(sid, Math.max(v.at, (keptViews.get(sid) || {}).at || 0), merged), { loadedAt: v.at });
   viewTried.set(sid, v.at);
-  if (merged === doc && !pairingOver()) keepView(sid, v.path, v.at, raw);
+  if (!pairingOver()) {
+    if (merged === doc) keepView(sid, v.path, v.at, raw);
+    else if (doc.snapshot === false && merged !== held) keepPart(sid, v.path, v.at, raw);
+  }
 }
 // ---- a picked session whose lines are not here yet: "Loading" where they will be, and nothing of the session before
 var loadState = { sid: "", since: 0, failed: "" };
@@ -2783,8 +2830,15 @@ function renderLoading() {
 document.addEventListener("click", function () { renderLoading(); setTimeout(renderLoading, 0); });
 let sentAt = 0;                     // when this phone last asked the Mac for something: check often for a minute
 function kick(ms) { clearTimeout(timer); timer = setTimeout(tick, ms || 0); }
-// The whole window every time (after 0): the Mac makes it, this page only shows it.
-function askView(sid) { act("view", { session: sid, after: 0 }, null); }
+// Ask the Mac for a session view: the Mac makes it, this page only shows it.
+function askView(sid, after) {
+  if (after === undefined) {
+    const h = (keptViews.get(sid) || {}).doc || viewCache[sid];
+    after = (h && h.newest) || 0;
+  }
+  if (((savedV.find(v => v.sid === sid) || {}).parts || []).length >= 10) after = 0;
+  act("view", { session: sid, after: after }, null);
+}
 async function tick() {
   clearTimeout(timer);
   if (retryQ.length) await flushRetries();
@@ -5566,7 +5620,7 @@ function openSessions(redraw) {
   if (s) {
     b.appendChild(el("h3", null, "This session"));
     const full = el("button", "srow", "Open its full record (read only)"); full.type = "button";
-    full.onclick = () => { closeSheet(); selectView(s.id); viewDoc = null; askView(s.id); rowsSeen = {}; renderAll(); };
+    full.onclick = () => { closeSheet(); selectView(s.id); viewDoc = null; askView(s.id, 0); rowsSeen = {}; renderAll(); };
     const intr = el("button", "srow", "Interrupt the running turn"); intr.type = "button";
     intr.onclick = () => { closeSheet(); act("interrupt", { session: s.id }, null); };
     const stop = el("button", "srow danger", "Stop this session"); stop.type = "button";
